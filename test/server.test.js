@@ -11,6 +11,9 @@ test('別のサイトから操作できず、確認しないと保存されな�
  const app=await serve({dir,config})
  t.after(()=>app.server.close())
  const url=app.url
+ const start=await fetch(url+'/')
+ assert.doesNotMatch(await start.text(),/href="data:/)
+ assert.equal((await fetch(url+'/favicon.ico')).status,204)
  const session=await (await fetch(url+'/session')).json()
  const headers={origin:url,'content-type':'application/json','x-furigana':session.token}
  const call=(data,changes={})=>fetch(url+'/api',{method:'POST',headers:{...headers,...changes},body:JSON.stringify(data)})

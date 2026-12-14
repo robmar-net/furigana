@@ -1,6 +1,6 @@
 # Furigana for a blog
 
-[日本語](runbook-ja.md) · [Project](../README.en.md) · [Tools and credits](credits.md)
+[日本語](runbook-ja.md) · [Illustrated guide](guide-en.md) · [Project](../README.en.md) · [Tools and credits](credits.md)
 
 **Once** — Install the editor, choose the blog and add one footer tag after your first build.
 
@@ -26,7 +26,7 @@ For a new blog, put this JSON in `site.local.json` beside `package.json`. Replac
 
 Run `npm start`. Leave the terminal open, follow the printed `http://127.0.0.1:…/` address and select **English**. Restart after changing settings. The port can change. Stop with Ctrl+C.
 
-The first run downloads and checks the dictionary. In our installation the dependencies occupied about 110 MB of files plus a 46,359,995-byte dictionary ZIP. The archive expands to about 199 MB in memory. Allow additional memory for analysis. The reader script itself is about 9 KB before compression. If setup fails, retry `npm run setup` with internet access, then reopen the article. The local editor works with saved HTML offline once installed. Chat and publishing need their own connections.
+The first run downloads and checks the dictionary. In our installation the dependencies occupied about 110 MB of files plus a 46,359,995-byte dictionary ZIP. The archive expands to about 199 MB in memory. Allow additional memory for analysis. The reader script itself is about 10 KB before compression. If setup fails, retry `npm run setup` with internet access, then reopen the article. The local editor works with saved HTML offline once installed. Chat and publishing need their own connections.
 
 ## 2. Prepare one article
 

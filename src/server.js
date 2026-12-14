@@ -77,6 +77,7 @@ export async function serve({dir=home,config,port=0}={}){
       (h['sec-fetch-site']&&!['none','same-origin'].includes(h['sec-fetch-site'])))return send(403,{error:'access'})
    try{
      if(req.method==='GET'){
+       if(req.url==='/favicon.ico')return send(204,'','image/x-icon')
        if(req.url==='/session')return send(200,{token,origin:config.origin,site:config.site})
        if(files.has(req.url)){
          const file=req.url==='/'?'/index.html':req.url

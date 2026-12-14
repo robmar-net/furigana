@@ -4,7 +4,7 @@
 
 In 駅へ行った (“went to the station”), 行った is read *itta*. In 調査を行った (“conducted a survey”), it is read *okonatta*. Furigana is a project to help authors check readings in context and let readers turn pronunciation guides on when they need them.
 
-[Set up Hatena and review posts](docs/runbook-en.md) · [Use another site](docs/runbook-en.md#port) · [Credits and versions](docs/credits.md)
+[Illustrated guide](docs/guide-en.md) · [Set up Hatena and review posts](docs/runbook-en.md) · [Use another site](docs/runbook-en.md#port) · [Credits and versions](docs/credits.md)
 
 ## Once
 

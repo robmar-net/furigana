@@ -111,5 +111,38 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
    assert.match(await page.innerText('h1'),/No corrections/)
    await widths(page)
  })
- console.log('操作画面 · 2 言語、3 画面幅、再起動、変更なし OK')
+ await operator(async({page,click,action,download,open,restart,url})=>{
+   const html='<body class="page-entry"><article class="entry"><h1>雨<span hidden>題名予備</span><ruby>駅<rt>えき</rt></ruby></h1><div class="entry-content"><p>仕事で駅に行った。</p><p>𠮷野家</p><p style="display:none">冬</p><span style="visibility:hidden">夏</span></div></article>'
+   await page.fill('#entry',url)
+   await page.setInputFiles('#source',{name:'entry.html',mimeType:'text/html',buffer:Buffer.from(html)})
+   await action('confirm').waitFor()
+   assert.equal(await page.innerText('h1'),'雨駅')
+   await click('confirm')
+   for(const lang of ['ja','en']){
+     await click(lang)
+     const {text}=await download('download')
+     assert.match(text,/雨駅/)
+     assert.doesNotMatch(text,/題名予備|駅えき|冬|夏/)
+     if(lang==='en'){
+       await click('reply')
+       await page.click('details summary')
+       await page.fill('#paste',reply(text,[[1,2,'仕事で駅','しごどでえき'],[4,4,'𠮷','よし']]))
+       await click('paste')
+     }
+   }
+   await action('save').waitFor()
+   assert.equal(await page.innerText('h1'),'2 readings to check')
+   assert.equal(await page.locator('mark:visible').count(),2)
+   await action('keep').first().click()
+   await action('omit').last().click()
+   await click('ja')
+   const saved=await download('save')
+   assert.deepEqual(JSON.parse(saved.text).choices,['keep','omit'])
+   await restart()
+   await open(saved)
+   await action('save').waitFor()
+   assert.equal(await action('keep').first().getAttribute('aria-pressed'),'true')
+   assert.equal(await action('omit').last().getAttribute('aria-pressed'),'true')
+ })
+ console.log('操作画面 · 2 言語、3 画面幅、再起動、変更なし、結合案、非表示部分 OK')
 }

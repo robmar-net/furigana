@@ -8,7 +8,7 @@ import os from 'node:os'
 const cwd=await mkdtemp(join(os.tmpdir(),'furi-clean-'))
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)
 for(const name of files){
- assert(/^(?:\.gitignore|README(?:\.en)?\.md|LICENSE|package(?:-lock)?\.json|(?:test|docs|operator|examples|preview|src)\/[\w./-]+\.(?:js|md|html|css|example))$/.test(name),name)
+ assert(/^(?:\.gitignore|README(?:\.en)?\.md|LICENSE|package(?:-lock)?\.json|docs\/images\/(?:(?:article|request|review|saved)-(?:ja|en)|reader-(?:off|on))\.png|(?:test|docs|operator|examples|preview|src)\/[\w./-]+\.(?:js|md|html|css|example))$/.test(name),name)
  const target=join(cwd,name)
  await mkdir(dirname(target),{recursive:true})
  await copyFile(name,target)

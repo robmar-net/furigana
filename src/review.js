@@ -6,7 +6,9 @@ export function review(job,rows,choices){
  check(Array.isArray(rows)&&rows.length<=job.spans.length)
  if(choices!==undefined)check(Array.isArray(choices)&&choices.length===rows.length)
  const text=job.text.map(s=>Array.from(s))
- const guards=new Set(job.guards.map(g=>g.join(':')))
+ // 結合・分割した候補でも、辞書で確認済みの範囲との重なりを見落とさない。
+ const guarded=new Uint8Array(job.spans.length)
+ for(const [first,last] of job.guards)guarded.fill(1,first-1,last)
  let last=0
  return rows.map((row,i)=>{
    const valid=condition=>check(condition,'row',i+1)
@@ -23,9 +25,10 @@ export function review(job,rows,choices){
    const tail=s.slice(final.end,end).join('')
    valid(!tail||kana.test(tail))
    valid(k==='?'||(kana.test(k)&&k.length<=Math.max(10,8*(end-start))&&k.length>tail.length&&k.endsWith(tail)))
-   let at=start,before=''
+   let at=start,before='',flag=k==='?'
    for(let j=a-1;j<b;j++){
      const span=job.spans[j]
+     if(guarded[j]||span.reading==='?')flag=true
      const gap=s.slice(at,span.start).join('')
      valid(/^[ぁ-ゖァ-ヶー]*$/u.test(gap))
      before+=gap+(span.reading==='-'?span.word:span.reading)
@@ -33,7 +36,6 @@ export function review(job,rows,choices){
    }
    before+=tail
    valid(k==='?'||k!==before)
-   const flag=guards.has(a+':'+b)||k==='?'
    const action=choices?choices[i]:k==='?'?'omit':'use'
    valid(['use','keep','omit'].includes(action)&&!(action==='use'&&k==='?'))
    last=b

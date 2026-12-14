@@ -27,3 +27,16 @@ test('文字位置と読みを全件検査する',()=>{
  for(const x of [[],[[[5,7,'<b>']]],[[[5,7,'し'],[6,8,'ご']]],[[[5,9,'ご']]],[[[0,1,'あ']]],[[[5,7,'?']]]])
    assert.throws(()=>check(x))
 })
+
+test('非表示の祖先を除外し、旧版の本文と区別する',async()=>{
+ const doc=page('hatena')
+ const root=doc.querySelector('.entry-content')
+ const before=extractPage(doc,url)
+ const paragraph=root.querySelector('p')
+ paragraph.setAttribute('style','visibility: collapse')
+ const after=extractPage(doc,url)
+ assert.deepEqual(after.text,before.text.slice(1))
+ assert.notEqual(await revision(before.text),await revision(after.text))
+ root.parentElement.setAttribute('style','display: none')
+ assert.throws(()=>extractPage(doc,url))
+})

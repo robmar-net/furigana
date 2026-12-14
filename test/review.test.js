@@ -29,3 +29,21 @@ test('一行でも不正なら全体を拒否する',()=>{
  assert.throws(()=>review(job,[rows[1],rows[0]]))
  assert.throws(()=>approve(job,rows,['keep']))
 })
+
+test('辞書が支持する区間の一部、結合案、読み不明の原文を優先する',async()=>{
+ const sample=await createJob({...job,text:['仕事で駅に行った。𠮷雨雪']},{
+   spans:[[0,2,'仕事','しごと'],[3,4,'駅','えき'],[5,7,'行っ','いっ'],[9,10,'𠮷','?'],[10,11,'雨','あめ'],[11,12,'雪','ゆき']].map(([start,end,word,reading])=>({line:0,start,end,word,reading})),
+   guards:[[1,1],[2,2],[5,6]],warnings:[],analyzers:[]})
+ const rows=[[1,2,'仕事で駅','しごどでえき'],[3,3,'行った','おこなった'],[4,4,'𠮷','よし'],[6,6,'雪','せつ']]
+ const flags=[true,false,true,true]
+ assert.deepEqual(review(sample,rows).map(x=>x.flag),flags)
+ for(const choice of ['keep','use','omit']){
+   const file=approve(sample,rows,[choice,'keep',choice,'keep'])
+   const items=reopen(sample,JSON.parse(JSON.stringify(file)))
+   assert.deepEqual(items.map(x=>x.flag),flags)
+   assert.deepEqual(items.map(x=>x.action),file.choices)
+   const result=readings(sample,file)[0]
+   assert.equal(result.find(x=>x[0]===0)?.[2],{keep:'しごと',use:'しごどでえき',omit:undefined}[choice])
+   assert.equal(result.find(x=>x[0]===9)?.[2],choice==='use'?'よし':undefined)
+ }
+})

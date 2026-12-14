@@ -3,7 +3,7 @@ import {lookup} from 'node:dns/promises'
 import ipaddr from 'ipaddr.js'
 import {JSDOM,VirtualConsole} from 'jsdom'
 import {limits} from './settings.js'
-import {address,extractPage} from './reader.js'
+import {address,extractPage,eligible,plainText} from './reader.js'
 import {requireValid as check} from './job.js'
 
 export function publicIP(ip){
@@ -68,10 +68,9 @@ export async function importPage(input,config,load=fetchPage){
    url=allowed(url||canonical,config)
    const {title,uuid,text,root}=extractPage(doc,url,config.site)
    check(title.length<=1024&&text.length<=10000&&text.reduce((n,t)=>n+t.length,0)<=limits.article,'size')
-   const notes=Array.from(root.querySelectorAll('ruby')).filter(r=>!r.closest('[hidden],[aria-hidden=true],pre,code')).map(r=>{
-     const copy=r.cloneNode(true)
-     for(const rt of copy.querySelectorAll('rt,rp'))rt.remove()
-     return copy.textContent+'（'+Array.from(r.querySelectorAll('rt'),x=>x.textContent).join('')+'）'
+   const notes=Array.from(root.querySelectorAll('ruby')).filter(eligible).map(r=>{
+     const notes=Array.from(r.querySelectorAll('rt')).filter(eligible).map(rt=>rt.textContent)
+     return plainText(r)+'（'+notes.join('')+'）'
    })
    return {title,uuid,url,text,site:config.site,notes}
  }catch(e){if(e.reason)throw e;check(false,'entry')}

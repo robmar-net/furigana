@@ -28,3 +28,21 @@ test('内部ネットワーク、別の接続先、過剰な転送を拒否す�
  await assert.rejects(fetchPage(url,settings,async()=>({location:url})))
  await assert.rejects(importPage({html:'字'.repeat(1400000),url},settings))
 })
+
+test('手動ルビの親文字と公開部分だけを両言語の依頼に含める',async()=>{
+ const {request}=await import('../src/exchange.js')
+ const {createJob}=await import('../src/job.js')
+ const source=html.replace('class="entry-title">雨の駅','class="entry-title">雨<span hidden>題名予備</span><ruby>駅<rp>(</rp><rt>えき</rt><rp>)</rp></ruby><i style="visibility:hidden">隠し題</i>')
+   .replace('昨日、','<b style="DISPLAY: NONE !important"><i>作文予備</i></b><span style="visibility: hidden">隠し本文</span><span style="content-visibility:hidden">隠し領域</span>昨日、')
+   .replace('<ruby>澪','<span style="display:none"><ruby>海<rt>うみ</rt></ruby></span><ruby>澪')
+ const page=await importPage({url,html:source},settings)
+ assert.equal(page.title,'雨駅')
+ assert.deepEqual(page.notes,['澪（みお）'])
+ assert.deepEqual(page.text,(await importPage({url,html},settings)).text)
+ const task=await createJob(page,{spans:[],guards:[],warnings:[],analyzers:[]})
+ for(const lang of ['en','ja']){
+   const txt=request(task,lang).text
+   assert.match(txt,/雨駅/)
+   assert.doesNotMatch(txt,/題名予備|えき|隠し題|作文予備|隠し本文|隠し領域|海|うみ|澪|みお/)
+ }
+})

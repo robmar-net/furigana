@@ -44,6 +44,12 @@ try{
  await page.waitForTimeout(120)
  assert.equal(await page.locator('[data-furi-toggle]').count(),0)
  await page.goto(url)
+ await page.locator('.entry-content').evaluate(root=>{
+   const extra=document.createElement('span')
+   extra.setAttribute('style','DISPLAY: NONE !important')
+   extra.textContent='表示対象外'
+   root.append(extra)
+ })
  const toggle=page.locator('[data-furi-toggle]')
  await toggle.waitFor()
  assert.equal(await toggle.count(),1)

@@ -16,7 +16,36 @@ export function address(input,site='hatena'){
  return u.href
 }
 export const articleKey=(url,site='hatena')=>digest(JSON.stringify([site,address(url,site)]))
-const skip='ruby,rt,rp,script,style,noscript,template,code,pre,kbd,samp,textarea,button,select,input,option,output,form,iframe,canvas,object,embed,svg,math,video,audio,aside,nav,footer,[hidden],[inert],[aria-hidden="true" i],[contenteditable]:not([contenteditable="false"]),[data-furi-skip],.hatena-asin-detail,.embed-wrapper,.comment-box,.entry-footer'
+const excluded='script,style,noscript,template,code,pre,kbd,samp,textarea,button,select,input,option,output,form,iframe,canvas,object,embed,svg,math,video,audio,aside,nav,footer,[hidden],[inert],[aria-hidden="true" i],[contenteditable]:not([contenteditable="false"]),[data-furi-skip],.hatena-asin-detail,.embed-wrapper,.comment-box,.entry-footer'
+// 外部 CSS や画面幅に依存せず、記事側に明記された非表示指定を調べる。
+function hiddenInline(element){
+ let css=element.style
+ if(!css)return false
+ // jsdom では大文字のプロパティ名を取りこぼすため、切り離した要素で再解析する。
+ const raw=element.getAttribute('style')||''
+ if(/[A-Z]/.test(raw)){
+   css=element.ownerDocument.createElement('span').style
+   css.cssText=raw.toLowerCase()
+ }
+ return css.display.toLowerCase()==='none'||/^(hidden|collapse)$/i.test(css.visibility)||
+   css.getPropertyValue('content-visibility').toLowerCase()==='hidden'
+}
+export function eligible(element){
+ if(element.closest(excluded))return false
+ for(let e=element;e;e=e.parentElement){
+   if(e.hasAttribute('style')&&hiddenInline(e))return false
+ }
+ return true
+}
+// 題名はルビの親文字だけを残す。本文中の手動ルビは全体を保護する。
+export function plainText(root){
+ const walker=root.ownerDocument.createTreeWalker(root,4)
+ const parts=[]
+ for(let n=walker.nextNode();n;n=walker.nextNode()){
+   if(!n.parentElement.closest('rt,rp')&&eligible(n.parentElement))parts.push(n.data)
+ }
+ return parts.join('')
+}
 export function extractPage(doc,url,site='hatena'){
  const normalized=address(url,site)
  const links=doc.querySelectorAll('link[rel~="canonical"][href]')
@@ -26,14 +55,15 @@ export function extractPage(doc,url,site='hatena'){
  const entries=doc.querySelectorAll(h?'article.entry':'main[data-story]')
  const roots=doc.querySelectorAll(h?'article.entry .entry-content':'main[data-story] .story-body')
  const entry=entries[0],root=roots[0]
- if(entries.length!==1||roots.length!==1||root.closest(skip))throw Error('entry')
+ if(entries.length!==1||roots.length!==1||root.closest('ruby,rt,rp')||!eligible(root))throw Error('entry')
  const nodes=[]
  const walker=doc.createTreeWalker(root,4)
  for(let n=walker.nextNode();n;n=walker.nextNode()){
-   if(n.data.trim()&&!n.parentElement.closest(skip))nodes.push(n)
+   if(n.data.trim()&&!n.parentElement.closest('ruby,rt,rp')&&eligible(n.parentElement))nodes.push(n)
  }
  if(!nodes.length)throw Error('empty')
- const title=(entry.querySelector('.entry-title,h1')?.textContent||doc.title||'').trim()
+ const heading=entry.querySelector('.entry-title,h1')||doc.querySelector('title')
+ const title=heading?plainText(heading).trim():''
  return {root,nodes,title,text:nodes.map(n=>n.data),url:normalized,site,uuid:entry.dataset.uuid||''}
 }
 
@@ -138,7 +168,9 @@ async function mount(){
  status.style.cssText='flex:1 1 240px;color:var(--robmar-muted,#58666d);font:14px/1.65 system-ui,sans-serif'
  bar.append(button,status);first.root.before(bar)
  let mode,controller,undo,serial=0
- const observer=new MutationObserver(()=>{if(mode==='on')reset('stale')})
+ const observer=new MutationObserver(records=>{
+   if(mode==='on'&&records.some(r=>r.attributeName!=='style'||hiddenInline(r.target)))reset('stale')
+ })
  function show(name,label,info){
    mode=name;button.textContent=label;status.textContent=info
    button.setAttribute('aria-pressed',String(name==='on'))
@@ -170,7 +202,7 @@ async function mount(){
      }
      validateMap(map,key,rev,live.text)
      undo=annotate(live,map.readings)
-     observer.observe(live.root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','contenteditable','aria-hidden','inert','data-furi-skip']})
+     observer.observe(live.root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','contenteditable','aria-hidden','inert','data-furi-skip','style']})
      show('on','ふりがなを隠す',disclosure)
    }catch{if(serial===ticket)reset('retry')}
  }

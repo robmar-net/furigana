@@ -6,6 +6,12 @@ In 駅へ行った (“went to the station”), 行った is read *itta*. In 調
 
 **In development.** There is no installable release yet.
 
+## Try the screen preview
+
+Save the [preview folder](preview/) locally and open `index.html` in your browser. Select **English**, then **Review** to choose a reading for 昨日. Open **Reader** and toggle furigana. The author's reading for 澪 stays visible.
+
+The preview uses a short original story, 雨の駅. It simulates the workflow without reading URLs, opening or saving files, changing your clipboard or contacting a chat service.
+
 ## Intended workflow
 
 1. Choose one article locally and prepare a text file with suggested readings.

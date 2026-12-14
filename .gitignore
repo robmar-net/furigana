@@ -1,0 +1,31 @@
+# 外部のライブラリ、辞書、実行環境
+node_modules/
+vendor/
+dict/
+dictionaries/
+*.wasm
+.venv/
+__pycache__/
+
+# 記事、校正依頼、回答、作業用データ
+private/
+workspace/
+articles/
+corrections/
+maps/
+*-request.txt
+*-corrections.txt
+*-corrections.json
+*-map.json
+
+# 生成物とローカル設定
+dist/
+out/
+coverage/
+test-results/
+playwright-report/
+.maister/
+.env
+.env.*
+.DS_Store
+*.log

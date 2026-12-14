@@ -29,3 +29,9 @@ playwright-report/
 .env.*
 .DS_Store
 *.log
+
+# 公開設定ではない個別設定と一時ファイル
+/site.local.json
+/.dist-*
+*.tmp
+*.zip

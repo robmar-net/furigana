@@ -4,22 +4,37 @@
 
 In 駅へ行った (“went to the station”), 行った is read *itta*. In 調査を行った (“conducted a survey”), it is read *okonatta*. Furigana is a project to help authors check readings in context and let readers turn pronunciation guides on when they need them.
 
-**In development.** There is no installable release yet.
+[Set up Hatena and review posts](docs/runbook-en.md) · [Use another site](docs/runbook-en.md#port) · [Credits and versions](docs/credits.md)
+
+## Once
+
+Use Node.js 22.13 or later in the 22 series, or 24+, with npm. First launch downloads the dictionary.
+
+```sh
+git clone https://github.com/robmar-net/furigana.git
+cd furigana
+npm ci
+npm start
+```
+
+Open the local address printed in the terminal. Select **English**. For a blog other than robmar.hatenablog.com, set your own origin in `site.local.json` as shown in the guide. Add [one script tag](examples/hatena-footer.html) to the shared footer after pointing it to your static host.
+
+## For each post
+
+1. Run `npm start`. Load a URL or saved HTML. Confirm the article and your permission to share it.
+2. Attach one TXT file in your usual AI chat and paste the short prompt. Switching language also changes the prompt, file instructions and final note.
+3. Open the reply, check the flagged readings and put just the approved JSON in `corrections/`, even if nothing changed.
+4. Run `npm run build` from the project directory in a second terminal. Upload only the contents of `dist/`. Back up `workspace/` and your approved files privately.
+
+## For readers
+
+Choose **ふりがなを表示** on a prepared full post. Hiding readings preserves the author’s ruby. Automated readings may be wrong. Home and archive pages have no button.
 
 ## Try the screen preview
 
 Save the [preview folder](preview/) locally and open `index.html` in your browser. Select **English**, then **Review** to choose a reading for 昨日. Open **Reader** and toggle furigana. The author's reading for 澪 stays visible.
 
 The preview uses a short original story, 雨の駅. It simulates the workflow without reading URLs, opening or saving files, changing your clipboard or contacting a chat service.
-
-## Intended workflow
-
-1. Choose one article locally and prepare a text file with suggested readings.
-2. Check that you can share the text. Attach the file to your usual AI chat with a short prompt asking it to raise only the points that need your judgment.
-3. Open its reply in the local tool, resolve flagged readings and save one corrections file. The same step works when there are no edits.
-4. Generate the data that the reader needs from the approved corrections and the saved article. Leave the published text intact.
-
-The first target is individual Hatena Blog posts. Visitors will be able to switch furigana on or off. Home and archive pages will stay unchanged. The review screen, prompt and file instructions will be available in Japanese and English.
 
 ## Thanks and reuse
 

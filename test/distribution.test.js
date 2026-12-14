@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {readFileSync,existsSync} from 'node:fs'
+import {dirname,join} from 'node:path'
+const text=p=>readFileSync(p,'utf8')
+test('手順書、表示例、権利表記を確認する',()=>{
+ const pkg=JSON.parse(text('package.json'))
+ assert.equal(pkg.license,'MIT')
+ assert(text('LICENSE').includes('2026 robmar / Robert Maron'))
+ for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
+   const doc=text(page)
+   for(const phrase of ['npm ci','npm start','corrections/','npm run build','dist/','MIT','Robert Maron'])assert(doc.includes(phrase),page+' '+phrase)
+   for(const ref of doc.matchAll(/\]\(([^)]+)\)/g)){
+     const local=ref[1].split('#')[0]
+     if(local&&!local.startsWith('https://'))assert(existsSync(join(dirname(page),local)),local)
+   }
+   if(page.startsWith('docs/'))for(const phrase of ['?site=portal','workspace/','site.local.json','reader.js','index.json','フッタ','Access-Control-Allow-Origin'])assert(doc.includes(phrase),phrase)
+ }
+ const credits=text('docs/credits.md')
+ for(const [name,v] of Object.entries({...pkg.dependencies,...pkg.devDependencies}))assert(credits.includes(name+' '+v),name)
+ assert.equal(text('examples/hatena-footer.html').match(/<script/g).length,1)
+ assert(text('examples/hosting.conf.example').includes('immutable'))
+})

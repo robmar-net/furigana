@@ -1,0 +1,423 @@
+import {messages} from './messages.js'
+import {parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
+import {sourceFile,passages,fetchPost} from '../../src/local/import.js'
+import {Session} from '../../src/local/session.js'
+import {request,acceptReply} from '../../src/local/exchange.js'
+import {hiragana} from '../../src/offsets.js'
+
+const el=id=>document.getElementById(id)
+const show=(id,on=true)=>{el(id).hidden=!on}
+const value=id=>el(id).value
+const set=(id,text)=>{el(id).textContent=text}
+const click=(id,fn)=>{el(id).onclick=fn}
+let language='ja',screen='start',session,selected,original,workingFile,engine,transfer
+let ticket=0,sourceTicket=0,ask=0,notice='',issue=false,progress='ipadic'
+const t=key=>messages[key]?.[language==='ja'?0:1]??key
+function status(key='',error=false){
+ notice=key
+ issue=error
+ set('status',t(key))
+ show('status',!!key)
+ el('status').classList.toggle('error',error)
+}
+function step(id){
+ screen=id
+ for(const [i,name] of ['start','work','done'].entries()){
+   show(name,name===id)
+   const tab=document.querySelectorAll('.steps li')[i]
+   if(name===id)tab.setAttribute('aria-current','step')
+   else tab.removeAttribute('aria-current')
+ }
+ status()
+ show('resume',!!session)
+ el(id).querySelector('h1').focus({preventScroll:true})
+ scrollTo(0,0)
+}
+function sourceInfo(){
+ set('length',Array.from(value('source')).length.toLocaleString(language))
+ set('modeHelp',t(value('mode')+'Help'))
+}
+function localize(lang){
+ language=lang
+ document.documentElement.lang=lang
+ for(const key of ['ja','en'])el(key).setAttribute('aria-pressed',String(key===lang))
+ for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t)
+ for(const node of document.querySelectorAll('[data-ph]'))node.placeholder=t(node.dataset.ph)
+ for(const node of document.querySelectorAll('[data-label]'))node.setAttribute('aria-label',t(node.dataset.label))
+ set('progress',t(progress))
+ sourceInfo()
+ status(notice,issue)
+ if(screen==='work'){
+   info()
+   inspect(selected,true)
+   if(transfer)prepare()
+ }
+ if(screen==='done')destination()
+}
+for(const lang of ['en','ja'])click(lang,()=>localize(lang))
+function download(text,name,type='text/plain'){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}))
+ link.download=name
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+async function copy(id){
+ try{await navigator.clipboard.writeText(value(id));status('done')}
+ catch{el(id).focus();el(id).select();status('clipboard')}
+}
+function modal(title,info,action,run){
+ set('modalTitle',t(title))
+ set('modalInfo',t(info))
+ set('modalError','')
+ show('manualFields',title==='manual')
+ show('clean',title==='original'||title==='credits')
+ show('saveOriginal',title==='original')
+ show('confirm',!!run)
+ set('confirm',t(action))
+ click('confirm',()=>{
+   try{run();el('modal').close()}
+   catch{set('modalError',t('invalid'))}
+ })
+ el('modal').showModal()
+}
+click('close',()=>el('modal').close())
+function clean(){
+ el('clean').value=original.raw
+ modal('original','downloadHelp','')
+}
+click('original',clean)
+click('doneOriginal',clean)
+click('saveOriginal',()=>download(original.raw,'original.txt'))
+click('credits',()=>{
+ el('clean').value=el('notice').textContent
+ modal('credits','','')
+})
+el('snippet').value='<script>\n'+el('footerScript').textContent+'\n</script>'
+click('copySnippet',()=>copy('snippet'))
+function place(text,mode){
+ workingFile=text
+ el('source').value=text
+ el('mode').value=mode
+ show('selection',false)
+ show('urlPanel',false)
+ status()
+ sourceInfo()
+}
+el('source').oninput=()=>{workingFile=null;sourceTicket++;sourceInfo()}
+el('mode').onchange=sourceInfo
+click('example',()=>{sourceTicket++;place('<p>春の海を見に、駅から歩いた。</p>\n<p>四月八日、<ruby>澪<rt>みお</rt></ruby>は東京の日本橋を渡った。</p>','html')})
+click('openUrl',()=>show('urlPanel',el('urlPanel').hidden))
+click('openFile',()=>el('file').click())
+function pick(list){
+ el('passages').replaceChildren()
+ for(const s of list)el('passages').add(new Option(s.slice(0,100),s))
+ show('selection')
+ el('passages').focus()
+}
+click('fetch',async()=>{
+ const id=++sourceTicket
+ status()
+ show('selection',false)
+ try{
+   const list=await fetchPost(value('url'))
+   if(id===sourceTicket)pick(list)
+ }catch{if(id===sourceTicket)status('page',true)}
+})
+click('insert',()=>{sourceTicket++;place(value('passages'),'passage')})
+el('file').onchange=async()=>{
+ const id=++sourceTicket,file=el('file').files[0]
+ if(!file)return
+ el('file').value=''
+ try{
+   const text=await sourceFile(file)
+   if(id!==sourceTicket)return
+   if(pageSource(text))pick(passages(text))
+   else place(text,/\.md$/i.test(file.name)?'notation':'html')
+ }catch(e){if(id===sourceTicket)status(e.message==='size'?'size':'badSource',true)}
+}
+function pageSource(text){return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(text)}
+function busy(on){
+ show('busy',on)
+ for(const id of ['source','mode','example','openFile','openUrl','add','edit','remove','fetch','insert','resume'])el(id).disabled=on
+}
+function run(doc,id){
+ const send=()=>{
+   progress='analyzing'
+   set('progress',t(progress))
+   engine.postMessage({id,text:doc.text,locked:doc.locked})
+ }
+ function failed(){
+   engine?.terminate()
+   engine=null
+   busy(false)
+   status('loadError',true)
+ }
+ try{
+   if(!engine){
+     const url=URL.createObjectURL(new Blob([el('engine').textContent],{type:'text/javascript'}))
+     engine=new Worker(url)
+     URL.revokeObjectURL(url)
+     engine.postMessage({assets:JSON.parse(el('assets').textContent)})
+   }else send()
+   engine.onerror=()=>{if(id===ticket)failed()}
+   engine.onmessage=({data})=>{
+     if(id!==ticket)return
+     if(data.progress){progress=data.progress;set('progress',t(progress))}
+     else if(data.error)failed()
+     else if(data.ready)send()
+     else if(data.id===id){
+       try{openReview(doc,data.value)}
+       catch{failed()}
+     }
+   }
+ }catch{failed()}
+}
+click('cancel',()=>{
+ ticket++
+ engine?.terminate()
+ engine=null
+ busy(false)
+ status()
+})
+function begin(action){
+ const raw=workingFile??value('source')
+ if(!raw.trim())return status('empty',true)
+ sourceTicket++
+ status()
+ try{
+   if(pageSource(raw)){pick(passages(raw));return}
+   const doc=parseSource(raw,value('mode'))
+   if(action==='remove'){
+     const output=removeGenerated(doc)
+     if(output===doc.raw)return status('noAuto',true)
+     modal('removing','confirmRemove','remove',()=>{
+       original=doc
+       session=null
+       finish(output)
+     })
+     return
+   }
+   function start(){
+     if(action==='edit'||doc.locked.length===doc.text.length){
+       openReview(doc,{spans:[],guards:[],warnings:[],analyzers:[]})
+       return
+     }
+     busy(true)
+     progress='ipadic'
+     set('progress',t(progress))
+     run(doc,++ticket)
+   }
+   if(session)modal('replace','replaceInfo','proceed',start)
+   else start()
+ }catch(e){status(e.message==='size'?'size':'badSource',true)}
+}
+for(const action of ['add','remove','edit'])click(action,()=>begin(action))
+function resetAI(){
+ ask++
+ transfer=null
+ show('aiPanel',false)
+ for(const id of ['prompt','request','response'])el(id).value=''
+}
+function openReview(doc,analysis){
+ const next=new Session(doc,analysis)
+ busy(false)
+ original=doc
+ session=next
+ resetAI()
+ step('work')
+ draw()
+}
+click('backSource',()=>step('start'))
+click('resume',()=>{step('work');draw()})
+function preview(){
+ const box=el('preview')
+ box.replaceChildren()
+ const pending=new Set(session.items.filter(i=>i.action==='pending').map(i=>i.line+':'+i.start))
+ let pos=0
+ for(const [line,l] of session.doc.lines.entries()){
+   const p=document.createElement('div')
+   const chars=Array.from(l.text)
+   let cursor=0
+   if(l.locked&&!l.owned)p.className='locked'
+   while(session.ranges[pos]?.line===line){
+     const r=session.ranges[pos++]
+     p.append(chars.slice(cursor,r.start).join(''))
+     const b=document.createElement('button')
+     b.type='button'
+     b.dataset.range=line+':'+r.start
+     b.classList.toggle('risk',pending.has(b.dataset.range))
+     if(r.reading){
+       const {base,reading,tail}=formatRuby(r.word,r.reading)
+       const ruby=document.createElement('ruby'),rt=document.createElement('rt')
+       rt.textContent=reading
+       ruby.append(base,rt)
+       b.append(ruby,tail)
+     }else b.textContent=r.word
+     b.onclick=()=>{inspect(r);el('reading').focus()}
+     p.append(b)
+     cursor=r.end
+   }
+   p.append(chars.slice(cursor).join(''))
+   box.append(p)
+ }
+ if(!session.doc.lines.length)box.textContent=t('noText')
+}
+function warnings(doc){
+ return [doc.skipped&&t('skipped')+' '+doc.skipped,doc.lines.some(l=>l.locked&&!l.owned)&&t('locked'),doc.active&&t('active')].filter(Boolean).join(' · ')
+}
+function info(){
+ set('warnings',warnings(session.doc))
+ set('count',t('count')+' '+session.remaining+' / '+session.items.length)
+ el('next').disabled=!!session.remaining
+ show('batch',session.batchable.length>0)
+ set('batch',t('batch')+' ('+session.batchable.length+')')
+ const list=el('queue')
+ list.replaceChildren()
+ for(const [index,i] of session.items.entries()){
+   if(i.action!=='pending')continue
+   const label=i.source==='warning'?t('warning'):i.row[2]+' · '+i.before+(i.source==='ai'?' → '+i.row[3]:'')
+   list.add(new Option((index+1)+'. '+label,String(index)))
+ }
+ show('queue',session.remaining>1)
+ show('pending',session.remaining>1||session.remaining===1&&!selected?.row)
+ show('aiOpen',session.job.spans.length>0)
+}
+function inspect(item,preserve=false){
+ selected=item
+ el('queue').value=String(session.items.indexOf(item))
+ show('inspector',!!item)
+ show('resolved',!item)
+ for(const b of el('preview').querySelectorAll('button'))b.setAttribute('aria-pressed',String(!!item&&b.dataset.range===item.line+':'+item.start))
+ show('pending',session.remaining>1||session.remaining===1&&!session.items.includes(item))
+ if(!item)return
+ const warning=item.source==='warning',ai=item.source==='ai'
+ const chars=Array.from(session.doc.text[item.line])
+ const context=el('context')
+ context.replaceChildren()
+ if(warning)context.textContent=chars.slice(0,100).join('')
+ else{
+   const mark=document.createElement('mark')
+   mark.textContent=item.row?.[2]??item.word
+   context.append(item.left??chars.slice(Math.max(0,item.start-26),item.start).join(''),mark,item.right??chars.slice(item.end,item.end+26).join(''))
+ }
+ set('kind',warning?t('warning'):ai?t('aiLabel'):item.reasons?.map(t).join(' · ')||t('current'))
+ set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):'')
+ if(!preserve)el('reading').value=ai&&item.row[3]!=='?'?item.row[3]:item.reading||(!item.before?.includes('?')&&item.before)||''
+ show('fields',!warning)
+ show('ack',warning)
+ show('save',!warning)
+ show('omit',!warning)
+ show('keep',!!item.row)
+ show('use',ai&&item.row[3]!=='?')
+}
+function draw(){
+ preview()
+ info()
+ inspect(session.items.find(i=>i.action==='pending'))
+}
+el('queue').onchange=()=>inspect(session.items[Number(value('queue'))])
+click('pending',()=>{
+ const pending=session.items.filter(i=>i.action==='pending')
+ inspect(pending[(pending.indexOf(selected)+1)%pending.length])
+})
+function changed(){
+ const wasOpen=!!transfer
+ resetAI()
+ status(wasOpen?'changed':'')
+ draw()
+ if(selected)el(selected.source==='warning'?'ack':'reading').focus()
+ else el('next').focus()
+}
+for(const id of ['save','use','ack','keep','omit'])click(id,()=>{
+ try{
+   const reading=hiragana(value('reading').trim())
+   if(selected.row||selected.source==='warning')session.choose(selected,id==='save'?'custom:'+reading:id)
+   else session.edit(selected,id==='omit'?null:reading)
+   changed()
+ }catch{status('invalid',true)}
+})
+click('batch',()=>{session.batch();changed()})
+click('manual',()=>{
+ const select=el('line')
+ select.replaceChildren()
+ session.doc.lines.forEach((l,i)=>{if(!l.locked)select.add(new Option(l.text.slice(0,50),String(i)))})
+ if(!select.options.length)return status('noText',true)
+ select.onchange=()=>{el('segment').value=session.doc.text[select.value]}
+ select.onchange()
+ el('custom').value=''
+ modal('manual','manualHelp','save',()=>{
+   const area=el('segment'),line=Number(select.value)
+   const start=Array.from(area.value.slice(0,area.selectionStart)).length
+   const word=area.value.slice(area.selectionStart,area.selectionEnd)
+   session.edit({line,start,end:start+Array.from(word).length,word},hiragana(value('custom').trim()))
+   changed()
+ })
+})
+async function prepare(){
+ if(session.items.some(i=>i.source==='ai'&&i.action==='pending'))return status('outstanding',true)
+ const id=++ask
+ try{
+   const next=await request(session,language)
+   if(id!==ask)return
+   transfer=next
+   el('prompt').value=next.prompt
+   el('request').value=next.text
+   show('aiPanel')
+   status()
+ }catch{status('marker',true)}
+}
+click('aiOpen',prepare)
+click('copyPrompt',()=>copy('prompt'))
+click('download',()=>download(transfer.text,transfer.name))
+click('openReply',()=>el('replyFile').click())
+el('replyFile').onchange=async()=>{
+ const id=ask,file=el('replyFile').files[0]
+ el('replyFile').value=''
+ if(!file)return
+ try{
+   const raw=await sourceFile(file,2000000)
+   if(id===ask)el('response').value=raw
+ }catch{status('badReply',true)}
+}
+click('apply',async()=>{
+ const id=ask
+ try{
+   await acceptReply(session,value('response'))
+   if(id!==ask)return
+   resetAI()
+   status()
+   draw()
+   el('work').querySelector('h1').focus()
+ }catch{status('badReply',true)}
+})
+function destination(){
+ const mode=original.mode
+ set('outputTitle',t(mode==='passage'?'only':'outputTitle'))
+ set('resultLabel',t(mode==='passage'?'only':mode==='notation'?'outputNotation':'outputHtml'))
+ set('destination',t(mode==='passage'?'passageHelp':mode==='notation'?'destNotation':'destHtml'))
+ set('finalWarning',warnings(original))
+}
+function finish(output){
+ el('result').value=output
+ destination()
+ step('done')
+}
+click('next',()=>{
+ try{finish(session.output())}catch{status('invalid',true)}
+})
+click('copy',()=>copy('result'))
+click('backReview',()=>step(session?'work':'start'))
+click('again',()=>{
+ session=null
+ original=null
+ resetAI()
+ place('','html')
+ el('result').value=''
+ el('url').value=''
+ el('preview').replaceChildren()
+ el('clean').value=''
+ step('start')
+})
+localize('ja')
+step('start')

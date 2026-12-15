@@ -5,10 +5,11 @@ export const han=/[\p{Script=Han}々]/u
 export const kana=/^[ぁ-ゖー]+$/u
 
 // UTF-8 バイト位置は、元の文字列の境界と表記が一致するときだけ使う。
+const utf8=new TextEncoder()
 export function compareOffsets(text,tokens){
  const chars=Array.from(text),offsets=new Map([[0,0]]),out=new Map()
  let bytes=0,last=0
- chars.forEach((s,i)=>{bytes+=Buffer.byteLength(s);offsets.set(bytes,i+1)})
+ chars.forEach((s,i)=>{bytes+=utf8.encode(s).length;offsets.set(bytes,i+1)})
  for(const t of tokens){
    const start=offsets.get(t.byteStart),end=offsets.get(t.byteEnd)
    if(!(start>=last && end>start) || chars.slice(start,end).join('')!==t.surface)throw Error('alignment')

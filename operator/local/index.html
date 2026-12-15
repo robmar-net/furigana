@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src https://*.hatenablog.com https://*.hatenablog.jp https://*.hatenadiary.com https://*.hatenadiary.jp https://*.hatenadiary.org https://*.hateblo.jp; base-uri 'none'; form-action 'none'">
+<title>Furigana · ふりがな</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="frame bar">
+ <div class="brand"><span class="seal" aria-hidden="true"><small>ぶん</small>文</span>Furigana</div>
+ <div class="language"><button id="ja" lang="ja">日本語</button><button id="en" lang="en">English</button></div>
+</div></header>
+<noscript>JavaScript を有効にしてください。Please enable JavaScript.</noscript>
+<main class="frame">
+ <ol class="steps"><li><b>01</b><span data-t="load"></span></li><li><b>02</b><span data-t="review"></span></li><li><b>03</b><span data-t="finish"></span></li></ol>
+ <p id="status" role="status" aria-live="polite" hidden></p>
+ <section id="start">
+  <div class="intro"><div><h1 data-t="title" tabindex="-1"></h1><p data-t="subtitle"></p></div>
+   <div class="sample" lang="ja" aria-hidden="true"><ruby>春<rt>はる</rt></ruby>の<ruby>海<rt>うみ</rt></ruby><i>。</i></div>
+  </div>
+  <div class="card">
+   <div class="row spread"><label for="source" data-t="source"></label>
+    <div class="row tools"><button class="link" id="example" data-t="example"></button>
+    <button class="minor" id="openFile" data-t="open"></button><input id="file" type="file" accept=".txt,.md,.html,.htm" hidden>
+    <button class="minor" id="openUrl" data-t="url"></button></div>
+   </div>
+   <div id="urlPanel" class="inset" hidden>
+    <label for="url" data-t="public"></label><p data-t="publicInfo"></p>
+    <div class="row"><input type="url" id="url" placeholder="https://…hatenablog.com/entry/…"><button id="fetch" data-t="fetch"></button></div>
+   </div>
+   <div id="selection" class="inset" hidden><label for="passages" data-t="pick"></label><select id="passages"></select><button id="insert" data-t="insert"></button></div>
+   <textarea id="source" lang="ja" rows="6" spellcheck="false" data-ph="paste"></textarea>
+   <div class="row spread"><div class="row"><label for="mode" data-t="mode"></label><select id="mode">
+    <option value="html" data-t="html"></option><option value="notation" data-t="notation"></option>
+    <option value="passage" data-t="passage"></option></select></div><output id="length" for="source"></output></div>
+   <p class="hint" id="modeHelp"></p>
+   <div class="actions"><button id="add" class="primary" data-t="add"></button><button id="edit" data-t="edit"></button><button id="remove" class="danger" data-t="remove"></button></div>
+   <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button id="cancel" data-t="cancel"></button></div>
+   <button id="resume" class="link" data-t="resume" hidden></button>
+  </div>
+  <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
+ </section>
+ <section id="work" hidden>
+  <div class="row spread"><h1 data-t="reviewTitle" tabindex="-1"></h1><button id="original" class="link" data-t="original"></button></div>
+  <p data-t="reviewInfo"></p>
+  <p id="warnings" class="hint"></p>
+  <div class="layout">
+   <section class="card">
+    <div class="row spread"><h2 data-t="preview"></h2><button class="link" id="manual" data-t="manual"></button></div>
+    <div id="preview" lang="ja"></div>
+   </section>
+   <section class="card decisions"><div class="row spread"><h2 data-t="check"></h2><span id="count" role="status"></span></div>
+    <select id="queue" data-label="check"></select>
+    <div id="inspector">
+     <p id="kind" class="hint"></p><p id="context" lang="ja"></p><p id="suggestion" lang="ja"></p>
+     <div id="fields"><label for="reading" data-t="reading"></label><input id="reading" lang="ja" autocomplete="off" spellcheck="false"></div>
+     <div class="row"><button id="use" class="primary" data-t="accept"></button><button id="ack" data-t="ack"></button><button id="save" data-t="save"></button><button id="keep" data-t="keep"></button><button id="omit" data-t="omit"></button></div>
+    </div>
+    <p id="resolved" data-t="resolved"></p>
+    <button class="link" id="pending" data-t="pending"></button><button id="batch"></button>
+   </section>
+  </div>
+  <section class="card optional">
+   <div class="row spread"><div><h2 data-t="ai"></h2><p data-t="aiInfo"></p></div><button id="aiOpen" data-t="aiOpen"></button></div>
+   <div id="aiPanel" hidden>
+    <label for="prompt" data-t="instructions"></label><textarea id="prompt" rows="3" readonly></textarea>
+    <div class="row"><button id="copyPrompt" data-t="copyPrompt"></button><button id="download" data-t="download"></button></div>
+    <details><summary data-t="sharing"></summary><textarea id="request" rows="7" readonly data-label="sharing"></textarea></details>
+    <label for="response" data-t="reply"></label><textarea id="response" rows="3" spellcheck="false" data-ph="replyHint"></textarea>
+    <div class="row"><button id="openReply" data-t="openReply"></button><input type="file" id="replyFile" accept=".txt,.json" hidden><button id="apply" data-t="apply"></button></div>
+   </div>
+  </section>
+  <div class="row spread"><button class="link" id="backSource" data-t="back"></button><button class="primary" id="next" data-t="next"></button></div>
+ </section>
+ <section id="done" hidden>
+  <h1 id="outputTitle" tabindex="-1"></h1><p id="destination"></p>
+  <div class="card"><label for="result" id="resultLabel"></label>
+   <textarea id="result" rows="10" readonly spellcheck="false" lang="ja"></textarea>
+   <p id="finalWarning" class="hint"></p>
+   <div class="row spread"><button id="backReview" data-t="backReview"></button><button id="copy" class="primary" data-t="copy"></button></div>
+  </div>
+  <div class="row spread"><button class="link" id="doneOriginal" data-t="original"></button><button class="link" id="again" data-t="again"></button></div>
+ </section>
+ <details class="extra"><summary data-t="switch"></summary><p data-t="switchInfo"></p><textarea id="snippet" rows="4" readonly data-label="switch"></textarea><button id="copySnippet" data-t="copySnippet"></button></details>
+ <footer class="row spread"><span>Furigana　·　robmar / Robert Maron</span><button class="link" id="credits" data-t="credits"></button></footer>
+</main>
+<dialog id="modal"><h2 id="modalTitle"></h2><p id="modalInfo"></p>
+ <textarea id="clean" rows="9" readonly data-label="original"></textarea>
+ <div id="manualFields" hidden><label for="line" data-t="line"></label><select id="line"></select><label for="segment" data-t="range"></label><textarea id="segment" rows="4" readonly></textarea><label for="custom" data-t="reading"></label><input id="custom" lang="ja"></div>
+ <p role="alert" id="modalError"></p>
+ <div class="row"><button id="close" data-t="close"></button><button id="saveOriginal" data-t="saveOriginal"></button><button id="confirm" class="primary"></button></div>
+</dialog>
+<script type="text/plain" id="notice">/*NOTICES*/</script>
+<script type="text/plain" id="footerScript">/*TOGGLE*/</script>
+<script type="text/plain" id="engine">/*ENGINE*/</script>
+<script type="application/json" id="assets">/*ASSETS*/</script>
+<script>/*APP*/</script>
+</body></html>

@@ -1,0 +1,20 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {sourceFile,passages,fetchPost} from '../src/local/import.js'
+const url='https://example.hatenablog.com/entry/one'
+const post='<article class="entry"><div class="entry-content"><p>空 &amp; 雨</p><p><img src="//localhost/x">広告</p></div></article>'
+const page='<body class="page-entry">'+post
+test('公開ページから明示的に本文段落だけを選ぶ',async()=>{
+ const options=[]
+ assert.deepEqual(await fetchPost(url,async(u,o)=>{options.push(o);return new Response(page,{headers:{'Content-Type':'text/html'}})}),['空 &amp; 雨'])
+ assert.equal(options[0].credentials,'omit')
+ assert.equal(options[0].redirect,'error')
+ assert.equal(options[0].referrerPolicy,'no-referrer')
+ assert.throws(()=>passages(page+post))
+ for(const u of ['https://localhost/entry/a',url+'?preview=1','https://hatenablog.com.evil.example/entry/abc'])await assert.rejects(fetchPost(u,()=>{throw Error('fetch')}),/url/)
+ await assert.rejects(fetchPost(url,()=>Promise.reject(Error('offline'))))
+})
+test('不正な UTF-8、大きいファイル、キャンセルを拒む',async()=>{
+ for(const file of [new Blob([new Uint8Array([255])]),new Blob(['x'.repeat(4000001)]),null])await assert.rejects(sourceFile(file))
+ assert.equal(await sourceFile(new Blob(['駅\r\n'])),'駅\r\n')
+})

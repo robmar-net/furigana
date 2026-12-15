@@ -1,6 +1,51 @@
 # Furigana for a blog
 
-[日本語](runbook-ja.md) · [Illustrated guide](guide-en.md) · [Project](../README.en.md) · [Tools and credits](credits.md)
+[日本語](runbook-ja.md) · [Project](../README.en.md) · [Tools and credits](credits.md)
+
+## The single file
+
+Open **`furigana.html`** in a browser and choose **English**. Keep the file on your computer. Everything needed for dictionary analysis is inside it. You can try **Try a sample** with the network disconnected. Closing the tab ends the session.
+
+### Prepare a post
+
+1. Keep a clean copy. Paste the original editing source or choose **Open file** for a UTF-8 copy. Choose the correct format. For a draft, keep the work local.
+2. Select **Add furigana**. Both dictionaries run on your device. Check the pending items first. You can also click any marked word, enter hiragana including the ending, then **Save reading** or **Omit here**. To add a missed word choose **Add by selection**, select the complete word in its segment and enter the reading. Omissions can reappear as candidates on a later import.
+3. You can skip AI. Once every required decision is resolved, choose **View result**. Use **View original** to download an untouched copy. Keep the original file if exact file line endings matter.
+4. Choose **Copy HTML**. If blocked, copy the selected output manually. Paste only the intended scope into the original tab. Preview before saving. Reopen to check links, images, embeds, manual ruby, the class and formatting. Test first on a disposable draft.
+
+| Hatena editing mode | Source and return tab |
+| --- | --- |
+| 見たまま | Use **HTML編集** for both directions. The visual tab can rewrite tags. |
+| Markdown or はてな記法 | Use **編集** and select **Markdown or Hatena notation**. Keep special syntax and check skipped lines. |
+| Dedicated HTML | Use the original HTML source and **HTML or plain text**. |
+
+See [Hatena’s editor tabs](https://help.hatenablog.com/entry/editor/textarea) and [editing modes](https://help.hatenablog.com/entry/editing-mode). The preview focuses on readings. It omits protected material from editing. The output preserves existing code, including scripts, so publish only source you trust.
+
+**Public URL** makes one deliberate public request with no login. Select a simple paragraph and replace only that passage. A saved public page works similarly. When blocked or ambiguous, paste editor source. For long articles use shorter passages if the input exceeds 4 MB or 100,000 characters of selected text.
+
+### Optional chat review
+
+1. Choose **Prepare request**. Review the exact shared text and confirm you may send it. Select **Download TXT** and **Copy prompt**. Attach that one file and paste the short prompt in your preferred web chat. The file asks for questions only about uncertain meanings.
+2. Use **Open reply** or paste the returned JSON, then **Review proposals**. Read the changes in context. The counted group action applies only eligible pending AI readings. Omissions, previous decisions and warnings require separate attention. A reply with no edits can still leave decisions.
+3. If the file is stale or rejected, keep your current choices and prepare a fresh request. The tool never sends your article automatically. The provider may retain what you send.
+
+### Later changes and readers
+
+Open the **current** article source. **Edit existing** lets you change one marked reading without generating new ones. **Remove generated** previews a version with recognized wrappers removed. A manual annotation such as `<ruby>澪<rt>みお</rt></ruby>` stays intact. The generated `<ruby class="furigana-auto">駅<rt>えき</rt></ruby>` returns to 駅. If Hatena changes the class or structure, keep that annotation and compare it with your backup. To recover subsequent edits, merge the relevant passage rather than replacing the entire post.
+
+Native ruby works without a footer. To offer readers a switch, expand **Optional reader switch**, copy that code separately and paste it once in the blog’s design footer (フッタ). Test one entry and a list on desktop and phone. Only marked readings should hide. Keep a copy of the preceding footer. Removing the snippet restores ordinary display. A URL still listed by the hosted edition can have a stale control. Rehearse on an unindexed copy first and coordinate any later withdrawal with the publisher. Keep all other hosted posts working.
+
+### Other blogs and portals
+
+Paste a passage into the site’s HTML source editor. Save a draft and verify that the site retains `ruby`, `rt` and `furigana-auto`. If scripts are restricted, use ordinary ruby. The optional switch targets a single Hatena entry. To adapt it, change the page and content selectors for one article on your site and test that links, handwritten ruby and archive pages remain unchanged. You may reuse and adapt the original code under MIT with its notice. We are grateful to the dictionary and software authors. Their terms are listed separately in the [credits](credits.md).
+
+### Maintainer build
+
+In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`. The author receives only `out/furigana.html`. Check the notices, digest and actual offline behavior before distribution. The repository excludes the generated bundle. Run `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Run `node test/local-engine.browser.js`, `node test/local-editor.browser.js`, `node test/local-toggle.browser.js` and `node test/local-file.browser.js` for the separate local checks. The browser scripts use Chrome and Playwright WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` for compatible installed executables.
+
+## Hosted edition · legacy
+
+The remaining sections describe the separate hosted edition retained on `legacy`. [Illustrated hosted guide](guide-en.md).
 
 **Once** — Install the editor, choose the blog and add one footer tag after your first build.
 
@@ -8,7 +53,7 @@
 
 **Readers** — On a prepared post, choose **ふりがなを表示** to show readings and **ふりがなを隠す** to hide them. Existing manual ruby stays in place. Automated readings may be wrong.
 
-## 1. Set up on your computer
+### 1. Set up on your computer
 
 Use a terminal, Git, npm and Node.js 22.13+ in the 22 series or 24+. Tested on macOS with Node.js 25.2.1, npm 11.6.2 and Chrome. Use a recent browser with ES modules and Web Crypto. You also need permission to edit the footer and a static HTTPS directory you control. No chat API key is needed.
 
@@ -32,7 +77,7 @@ Run `npm start`. Leave the terminal open, follow the printed `http://127.0.0.1:�
 
 The first run downloads and checks the dictionary. In our installation the dependencies occupied about 110 MB of files plus a 46,359,995-byte dictionary ZIP. The archive expands to about 199 MB in memory. Allow additional memory for analysis. The reader script itself is about 10 KB before compression. If setup fails, retry `npm run setup` with internet access, then reopen the article. The local editor works with saved HTML offline once installed. Chat and publishing need their own connections.
 
-## 2. Prepare one article
+### 2. Prepare one article
 
 The editor excludes hidden attributes, inline hiding such as `display:none` or `visibility:hidden`, and manual ruby readings. The visible base text in titles and articles goes into the request as read-only context. The same text in the article also affects the revision. External stylesheets are not evaluated. For sensitive sections, use `data-furi-skip` on your own template and check the preview and TXT before sharing. After upgrading, prepare affected posts again if their selected text changes. A different body revision prevents an old map from being applied.
 
@@ -45,7 +90,7 @@ The editor excludes hidden attributes, inline hiding such as `display:none` or `
 
 To revisit a decision, restart the editor and use **Open HTML or saved review** on the approved JSON. Keep the matching `workspace/`. To try an original example locally, use the [sample HTML](../test/fixtures/hatena.html) with the example origin and `https://example.org/entry/story`. Select the file instead of fetching the sample URL. The [screen preview](../preview/) illustrates the three steps without creating files.
 
-## 3. Publish and connect Hatena
+### 3. Publish and connect Hatena
 
 In a second terminal run `npm run build -- --base-url https://static.example.org/furigana/` with your own **public directory URL**, including the final slash. Plain `npm run build` also builds the files, but needs the URL to print a usable tag. Back up the current hosting and footer. Upload **only the contents of `dist/`**. Upload `maps/` and `LICENSE`, then `reader.<hash>.js`, then `index.json` last. Keep older scripts and maps available during the transition. Nothing uploads automatically.
 
@@ -60,14 +105,14 @@ For later posts just repeat review, build and upload. [Check the mobile theme](h
 **Check on desktop and phone.** Open a prepared post. Toggle twice and confirm that links and manual ruby work. Check one unprepared post, the home page and the archive for the absence of controls. Only prepared articles should request maps, and only on demand. Check the actual theme after any update.
 
 <a id="port"></a>
-## 4. Move to another blog or portal
+### 4. Move to another blog or portal
 
 1. Use [the second example](../examples/portal.html) as a template. Set `{"site":"portal","origin":"https://example.org"}` in `site.local.json` using the real origin. Restart. Use one `main[data-story]` with one `.story-body`. Put navigation and comments outside. Mark excluded subtrees with `data-furi-skip`.
 2. The portal key includes the query string and ignores the fragment. Use a stable public URL and matching canonical link. Hatena uses the full `/entry/…` path and ignores tracking queries and fragments. Text order, whitespace and markup boundaries matter. If your markup differs, update the shared extraction in `src/reader.js` for both preparation and display, then prepare affected articles again.
 3. Insert the generated tag with `?site=portal` once in the template. Same-origin files need no cross-origin header. For another host use an absolute URL and the settings above. The button goes just before the article body. On dynamically assembled pages load the module after the final body exists. Use equivalent saved HTML for preparation. A site without a script insertion point needs help from its maintainer.
 4. Test with the example URL `https://example.org/novel?a=2` and a saved local copy of the example. Follow steps 2 and 3. After a text change the old map must be refused. Prepare a fresh approval, build and check again. For a local automated rehearsal use `npm test` and `npm run test:browser` with Chrome or `CHROMIUM_EXECUTABLE`. The chat replies and article hosts in these tests are simulated.
 
-## 5. Backup, recovery and withdrawal
+### 5. Backup, recovery and withdrawal
 
 - If a build stops at `build.lock`, check the process ID and start time. Wait for a running build. If the tool reports an interrupted local build, run `npm run build -- --recover` to archive the inactive lock, then `npm run build` again. Recovery refuses a live or unknown owner. For an empty legacy lock, verify no build is active on any computer using this folder. Back up the workspace and rename that lock to a unique backup name only when certain it is idle. If unsure, leave it in place. If `dist/` is absent, check the prior `workspace/dist-…` before uploading anything.
 - Back up `workspace/`, `corrections/` and your settings privately. Each approval needs its original job and baseline. The public maps contain positions and readings, which may reveal words. Publish maps only for material intended to be public.

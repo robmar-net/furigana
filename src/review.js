@@ -1,4 +1,4 @@
-import {requireValid as check} from './job.js'
+import {requireValid as check} from './validation.js'
 import {han,kana} from './offsets.js'
 
 const number=/^[0-9０-９〇零一二三四五六七八九十百千万億兆]+(?:年|月|日)?$/u

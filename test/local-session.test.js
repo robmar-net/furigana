@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {Session} from '../src/local/session.js'
+import {parseSource,removeGenerated} from '../src/local/source.js'
+test('同じ語の一方を直し、再度追加しても変更せず全解除できる',()=>{
+ const raw='日本橋。日本橋。'
+ const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[]})
+ s.edit(s.ranges[1],'にっぽんばし')
+ assert(s.output().includes('にほんばし'))
+ assert(s.output().includes('にっぽんばし'))
+ const doc=parseSource(s.output())
+ const opened=new Session(doc,{spans:[],guards:[],warnings:[]})
+ assert.equal(opened.output(),s.output())
+ opened.edit(opened.ranges[0],null)
+ assert.equal(opened.output().match(/<ruby /g).length,1)
+ assert.equal(removeGenerated(parseSource(opened.output())),raw)
+})
+test('未知語、数字、失敗行は AI を使わなくても確認する',()=>{
+ const s=new Session(parseSource('四月。𠮷。\n空'),{spans:[{line:0,start:0,end:2,word:'四月',reading:'しがつ'},{line:0,start:3,end:4,word:'𠮷',reading:'?'}],guards:[[1,1]],warnings:[{line:1,kind:'baseline'}]})
+ assert.equal(s.remaining,3)
+ assert.throws(()=>s.output())
+ s.choose(s.items[0],'keep')
+ s.edit(s.ranges[1],'よし')
+ assert.equal(s.remaining,1)
+ s.choose(s.items[2],'ack')
+ s.edit({line:1,start:0,end:1,word:'空'},'そら')
+ assert(s.output().includes('そら'))
+ assert.throws(()=>s.edit(s.ranges[0],'<b>'))
+})

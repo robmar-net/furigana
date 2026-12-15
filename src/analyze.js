@@ -3,8 +3,7 @@ import * as lindera from 'lindera-wasm'
 import {readFile} from 'node:fs/promises'
 import {gunzipSync} from 'node:zlib'
 import {ensureDictionary} from './setup.js'
-import {dictionary} from './assets.js'
-import {compareOffsets,splitSource,han,agreements} from './offsets.js'
+import {analyzeText} from './analysis-core.js'
 
 let ready
 async function initialize(){
@@ -29,29 +28,5 @@ export function readyAnalyzers(){
 }
 
 export async function analyze(text,locked=[]){
- const {base,comparison}=await readyAnalyzers()
- const spans=[],guards=[],warnings=[]
- const protectedLines=new Set(locked)
- for(const [line,s] of text.entries()){
-   if(protectedLines.has(line)||!han.test(s))continue
-   let tokens,other
-   try{tokens=splitSource(s,part=>base.tokenize(part))}
-   catch{warnings.push({line,kind:'baseline'});continue}
-   try{other=compareOffsets(s,comparison.tokenize(s))}
-   catch{warnings.push({line,kind:'comparison'});other=new Map()}
-   const bounds=[spans.length]
-   for(const [i,t] of tokens.entries()){
-     const {start,end,word,reading}=t
-     if(han.test(word))spans.push({start,end,word,reading,line})
-     else if(/^[0-9０-９]+$/u.test(word)&&han.test(tokens[i+1]?.word||''))spans.push({start,end,word,reading:'-',line})
-     bounds.push(spans.length)
-   }
-   for(const [i,j] of agreements(tokens,other)){
-     const first=bounds[i]+1,last=bounds[j]
-     if(first>last)continue
-     guards.push([first,last])
-     if(first===last)spans[first-1].supported=true
-   }
- }
- return {spans,guards,warnings,analyzers:['@patdx/kuromoji@1.0.4','IPADIC/kuromoji@0.1.2','lindera-wasm@7.4.2',dictionary.sha]}
+ return analyzeText(text,locked,await readyAnalyzers())
 }

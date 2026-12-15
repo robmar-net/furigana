@@ -15,6 +15,9 @@ We are grateful to the developers, lexicographers and maintainers whose work mak
 | [fflate 0.8.3](https://github.com/101arrowz/fflate) | 辞書の展開 / Archive decompression | MIT |
 | [ipaddr.js 2.2.0](https://github.com/whitequark/ipaddr.js) | 接続先の確認 / IP address checks | MIT |
 | [jsdom 28.1.0](https://github.com/jsdom/jsdom) | 記事の HTML の解析 / Article parsing | MIT |
+| [parse5 8.1.1](https://github.com/inikulin/parse5) | 元の位置を保つ HTML 解析 / HTML source locations | MIT |
+| [entities 9.0.0](https://github.com/fb55/entities) | 文字参照の処理 / Character references in parse5 | BSD-2-Clause |
+| [esbuild 0.28.2](https://github.com/evanw/esbuild) | 開発用の単一ファイル生成 / Maintainer bundling only | MIT |
 | [playwright 1.66.0](https://github.com/microsoft/playwright) | 開発用のブラウザーテスト / Browser testing only | Apache 2.0 |
 
 [Node.js](https://nodejs.org/) と [npm](https://www.npmjs.com/) を使用します。バージョンと取得元は [package-lock.json](../package-lock.json) と [辞書の定義](../src/assets.js) で確認できます。外部の実装や辞書は各提供元から手元に取得します。再配布する場合は各提供元の利用条件に従い、必要な著作権表示・ライセンス・免責事項を保持してください。

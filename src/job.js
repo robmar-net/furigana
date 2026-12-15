@@ -1,7 +1,6 @@
 import {articleKey,digest,revision} from './reader.js'
-export function requireValid(condition,code='invalid',row){
- if(!condition)throw Object.assign(Error(code),{reason:code,row})
-}
+import {requireValid} from './validation.js'
+export {requireValid}
 
 export async function createJob(page,baseline){
  const {site,url,title,text,locked=[],uuid=''}=page

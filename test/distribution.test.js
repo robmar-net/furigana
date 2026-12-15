@@ -25,3 +25,12 @@ test('手順書、表示例、権利表記を確認する',()=>{
  assert.equal(text('examples/hatena-footer.html').match(/<script/g).length,1)
  assert(text('examples/hosting.conf.example').includes('immutable'))
 })
+
+test('単一ファイル版から案内し、旧版と配布手順を区別する',()=>{
+ for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
+   const doc=text(page)
+   assert(doc.indexOf('furigana.html')>=0&&doc.indexOf('furigana.html')<doc.indexOf('npm ci'),page)
+   for(const phrase of ['HTML編集','編集','AI','legacy','furigana-auto','node src/local/build.js'])assert(doc.includes(phrase),page+' '+phrase)
+   assert(!doc.includes('](out/furigana.html)'))
+ }
+})

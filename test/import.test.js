@@ -43,6 +43,31 @@ test('手動ルビの親文字と公開部分だけを両言語の依頼に含�
  for(const lang of ['en','ja']){
    const txt=request(task,lang).text
    assert.match(txt,/雨駅/)
-   assert.doesNotMatch(txt,/題名予備|えき|隠し題|作文予備|隠し本文|隠し領域|海|うみ|澪|みお/)
+   assert.doesNotMatch(txt,/題名予備|えき|隠し題|作文予備|隠し本文|隠し領域|海|うみ|みお/)
+   assert.equal(txt.split('澪').length,2)
  }
+})
+
+test('親文字を変えると依頼と版が変わり、編集番号は付かない',async()=>{
+ const {analyze}=await import('../src/analyze.js')
+ const {createJob}=await import('../src/job.js')
+ const {request}=await import('../src/exchange.js')
+ const jobs=[]
+ for(const city of ['東京','大阪']){
+   const html='<body class="page-entry"><article class="entry"><div class="entry-content"><ruby>'+city+'<rp>注</rp><rt>秘密</rt></ruby>の日本橋。</div></article>'
+   const page=await importPage({url,html},settings)
+   const baseline=await analyze(page.text,page.locked)
+   const job=await createJob(page,baseline)
+   jobs.push(job)
+   assert.deepEqual(job.locked,[0])
+   assert.deepEqual(job.spans.map(t=>t.word),['日本橋'])
+   for(const lang of ['en','ja']){
+     const {text}=request(job,lang)
+     assert(text.includes('"'+city+'"\n2 "の〈1|日本橋|にほんばし〉。"'))
+     assert.doesNotMatch(text,/秘密|注〈|<rp>|"注"/)
+   }
+   await assert.rejects(createJob(page,{...baseline,spans:[{line:0}]}))
+ }
+ assert.notEqual(jobs[0].revision,jobs[1].revision)
+ assert.notEqual(jobs[0].id,jobs[1].id)
 })

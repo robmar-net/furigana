@@ -14,10 +14,14 @@ test('手順書、表示例、権利表記を確認する',()=>{
      const local=ref[1].split('#')[0]
      if(local&&!local.startsWith('https://'))assert(existsSync(join(dirname(page),local)),local)
    }
-   if(page.startsWith('docs/'))for(const phrase of ['?site=portal','workspace/','site.local.json','reader.js','index.json','フッタ','Access-Control-Allow-Origin'])assert(doc.includes(phrase),phrase)
+   if(page.startsWith('docs/'))for(const phrase of ['?site=portal','workspace/','site.local.json','reader.<hash>.js','--base-url','integrity','index.json','フッタ','Access-Control-Allow-Origin'])assert(doc.includes(phrase),phrase)
  }
  const credits=text('docs/credits.md')
  for(const [name,v] of Object.entries({...pkg.dependencies,...pkg.devDependencies}))assert(credits.includes(name+' '+v),name)
+ for(const p of ['examples/hatena-footer.html','examples/portal.html']){
+   assert.match(text(p),/reader\.[a-f0-9]{64}\.js/)
+   for(const required of ['integrity="sha384-','crossorigin="anonymous"','referrerpolicy="no-referrer"'])assert(text(p).includes(required))
+ }
  assert.equal(text('examples/hatena-footer.html').match(/<script/g).length,1)
  assert(text('examples/hosting.conf.example').includes('immutable'))
 })

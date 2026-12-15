@@ -4,7 +4,7 @@ export async function digest(value){
  const data=typeof value==='string'?te.encode(value):value
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('')
 }
-export const revision=text=>digest(JSON.stringify([1,text]))
+export const revision=(text,locked=[])=>digest(JSON.stringify(locked.length?[2,text,locked]:[1,text]))
 export function address(input,site='hatena'){
  const u=new URL(input)
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('address')
@@ -42,7 +42,7 @@ export function plainText(root){
  const walker=root.ownerDocument.createTreeWalker(root,4)
  const parts=[]
  for(let n=walker.nextNode();n;n=walker.nextNode()){
-   if(!n.parentElement.closest('rt,rp')&&eligible(n.parentElement))parts.push(n.data)
+   if(!n.parentElement.closest('rt,rp,rtc')&&eligible(n.parentElement))parts.push(n.data)
  }
  return parts.join('')
 }
@@ -56,20 +56,23 @@ export function extractPage(doc,url,site='hatena'){
  const roots=doc.querySelectorAll(h?'article.entry .entry-content':'main[data-story] .story-body')
  const entry=entries[0],root=roots[0]
  if(entries.length!==1||roots.length!==1||root.closest('ruby,rt,rp')||!eligible(root))throw Error('entry')
- const nodes=[]
+ const nodes=[],locked=[]
  const walker=doc.createTreeWalker(root,4)
  for(let n=walker.nextNode();n;n=walker.nextNode()){
-   if(n.data.trim()&&!n.parentElement.closest('ruby,rt,rp')&&eligible(n.parentElement))nodes.push(n)
+   if(!n.data.trim()||n.parentElement.closest('rt,rp,rtc')||!eligible(n.parentElement))continue
+   if(n.parentElement.closest('ruby'))locked.push(nodes.length)
+   nodes.push(n)
  }
- if(!nodes.length)throw Error('empty')
+ if(nodes.length===locked.length)throw Error('empty')
  const heading=entry.querySelector('.entry-title,h1')||doc.querySelector('title')
  const title=heading?plainText(heading).trim():''
- return {root,nodes,title,text:nodes.map(n=>n.data),url:normalized,site,uuid:entry.dataset.uuid||''}
+ return {root,nodes,locked,title,text:nodes.map(n=>n.data),url:normalized,site,uuid:entry.dataset.uuid||''}
 }
 
 const check=ok=>{if(!ok)throw Error('invalid')}
-export function validateMap(map,key,rev,text){
+export function validateMap(map,key,rev,text,locked=[]){
  check(map?.v===1&&map.key===key&&map.revision===rev&&Array.isArray(map.readings)&&map.readings.length===text.length)
+ for(const i of locked)check(Array.isArray(map.readings[i])&&!map.readings[i].length)
  map.readings.forEach((rows,i)=>{
    const chars=Array.from(text[i])
    check(Array.isArray(rows)&&rows.length<=chars.length)
@@ -193,14 +196,14 @@ async function mount(){
    try{
      const map=await remote(base,'maps/'+hash+'.json',8000000,AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),hash)
      if(serial!==ticket)return
-     const current=page(),rev=await revision(current.text)
+     const current=page(),rev=await revision(current.text,current.locked)
      if(serial!==ticket)return
      const live=page()
      if(map.revision!==rev||live.url!==first.url||live.root!==first.root||live.uuid!==first.uuid||
-       live.nodes.length!==current.nodes.length||live.nodes.some((n,i)=>n!==current.nodes[i]||n.data!==current.text[i])){
+       String(live.locked)!==String(current.locked)||live.nodes.length!==current.nodes.length||live.nodes.some((n,i)=>n!==current.nodes[i]||n.data!==current.text[i])){
        reset('stale');return
      }
-     validateMap(map,key,rev,live.text)
+     validateMap(map,key,rev,live.text,live.locked)
      undo=annotate(live,map.readings)
      observer.observe(live.root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','contenteditable','aria-hidden','inert','data-furi-skip','style']})
      show('on','ふりがなを隠す',disclosure)

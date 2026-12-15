@@ -28,7 +28,7 @@ export function store(dir){
      check(job.id===id,'job')
      if(active)check(await regular(marker(job.key),64)===id,'stale')
      return job
-   }catch(e){if(e.reason==='stale')throw e;check(false,'job')}
+   }catch(e){if(e.reason==='stale'||e.reason==='legacy')throw e;check(false,'job')}
  }
  // 一時ファイルから確定する。過去のジョブは消さない。
  async function confirm(job){

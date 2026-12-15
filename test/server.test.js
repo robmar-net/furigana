@@ -33,6 +33,32 @@ test('別のサイトから操作できず、確認しないと保存されな�
  const error=await call({op:'reply',id:draft.id,raw:'昨日/no-json'})
  assert.equal(error.status,400)
  assert(!(await error.text()).includes('昨日'))
- const file=await (await call({op:'save',id:draft.id,proposals:[],choices:[]})).json()
+ const save={op:'save',id:draft.id,proposals:[]}
+ for(const choices of [[],['pending','keep','keep'],['custom:夏','keep','keep']])
+   assert.equal((await call({...save,choices})).status,400)
+ const file=await (await call({...save,choices:['keep','custom:よし','keep']})).json()
  assert.equal((await call({op:'open',raw:JSON.stringify(file)})).status,200)
+})
+
+test('同じ作業場所でも、別の設定での開き直しと直接保存は拒む',async t=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'furi-site-'))
+ const origin='https://example.org'
+ async function start(site,host){
+   const app=await serve({dir,config:{site,origin:host}})
+   t.after(()=>app.server.close())
+   const session=await (await fetch(app.url+'/session')).json()
+   return data=>fetch(app.url+'/api',{method:'POST',headers:{origin:app.url,'content-type':'application/json','x-furigana':session.token},body:JSON.stringify(data)})
+ }
+ const call=await start('hatena',origin)
+ const html='<body class="page-entry"><article class="entry"><div class="entry-content">資料を利用する。</div></article>'
+ const {id}=await (await call({op:'prepare',url:origin+'/entry/a',html})).json()
+ await call({op:'confirm',id})
+ const save={op:'save',id,proposals:[[2,2,'利用','りゆう']],choices:['keep']}
+ assert.equal((await call({...save,choices:['pending']})).status,400)
+ const raw=await (await call(save)).text()
+ assert.deepEqual(JSON.parse(raw).edits,[])
+ for(const other of [await start('portal',origin),await start('hatena','https://other.example')]){
+   for(const op of [save,{op:'open',raw},{op:'request',id,lang:'ja'}])
+     assert.equal((await (await other(op)).json()).error,'site')
+ }
 })

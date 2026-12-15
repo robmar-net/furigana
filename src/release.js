@@ -1,8 +1,21 @@
 import {mkdir,mkdtemp,rename,lstat,writeFile,readFile,readdir} from 'node:fs/promises'
 import path from 'node:path'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHash} from 'node:crypto'
 import {digest,validateMap} from './reader.js'
 import {requireValid as check} from './job.js'
+
+export function readerAsset(bytes){
+ return {name:'reader.'+createHash('sha256').update(bytes).digest('hex')+'.js',
+   integrity:'sha384-'+createHash('sha384').update(bytes).digest('base64')}
+}
+export function footerTag(asset,site,base){
+ const url=new URL(base)
+ check(['portal','hatena'].includes(site)&&url.protocol==='https:'&&!url.username&&!url.password&&
+   url.href.endsWith('/')&&!/[?#&"<>]/.test(url.href),'base-url')
+ const src=new URL(asset.name,url)
+ if(site==='portal')src.searchParams.set('site',site)
+ return '<script type="module" integrity="'+asset.integrity+'" crossorigin="anonymous" referrerpolicy="no-referrer" src="'+src.href+'"></script>'
+}
 
 // 書き込み後のバイト列も検証し、作業用データを公開先に含めない。
 export async function stageRelease(dir,entries){
@@ -16,23 +29,24 @@ export async function stageRelease(dir,entries){
    check(written.equals(bytes),'write')
    return written
  }
- for(const [name,source] of [['reader.js','reader.js'],['LICENSE','../LICENSE']]){
-   await emit(name,await readFile(new URL(source,import.meta.url)))
- }
+ const reader=await readFile(new URL('reader.js',import.meta.url))
+ const asset=readerAsset(reader)
+ await emit(asset.name,reader)
+ await emit('LICENSE',await readFile(new URL('../LICENSE',import.meta.url)))
  for(const {job,readings} of entries){
    const data=Buffer.from(JSON.stringify({v:1,key:job.key,revision:job.revision,readings}))
    check(data.length<=8000000,'size')
    const hash=await digest(data)
    const written=await emit('maps/'+hash+'.json',data)
    check(await digest(written)===hash,'hash')
-   validateMap(JSON.parse(written),job.key,job.revision,job.text)
+   validateMap(JSON.parse(written),job.key,job.revision,job.text,job.locked)
    index.entries[job.key]=hash
  }
  const bytes=Buffer.from(JSON.stringify(index))
  check(bytes.length<=4000000,'size')
  await emit('index.json',bytes)
  check((await readdir(path.join(stage,'maps'))).length===entries.length,'count')
- return stage
+ return {stage,asset}
 }
 export async function switchRelease(dir,stage,move=rename){
  const current=path.join(dir,'dist')

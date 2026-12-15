@@ -29,9 +29,39 @@ export function splitSource(text,tokenize){
    for(const t of tokens){
      const word=t.surface_form,end=at+Array.from(word).length
      const v=hiragana(t.reading)
-     out.push({word,start:at,end,reading:v&&kana.test(v)?v:'?'})
+     const p=hiragana(t.pronunciation)
+     out.push({word,start:at,end,reading:v&&kana.test(v)?v:'?',pron:p&&kana.test(p)?p:null})
      at=end
    }
  }
  return out
+}
+
+// 両方の辞書に共通する最小の区間で比較する。途中の欠落や未知語は飛ばさない。
+export function agreements(tokens,other){
+ const byStart=new Map()
+ for(const [range,pron] of other){
+   const [start,end]=range.split(':').map(Number)
+   byStart.set(start,{end,pron})
+ }
+ const matches=[]
+ for(let i=0;i<tokens.length;i++){
+   let left=tokens[i].start,right=left,a='',b='',j=i
+   if(!byStart.has(left))continue
+   do{
+     if(left<=right){
+       const t=tokens[j]
+       if(!t?.pron||t.start!==left||t.end<=left)break
+       a+=t.pron;left=t.end;j++
+     }
+     if(right<left){
+       const t=byStart.get(right)
+       if(!t)break
+       b+=t.pron;right=t.end
+     }
+     if(left===right&&a===b)matches.push([i,j])
+   }while(left!==right)
+   i=Math.max(i,j-1)
+ }
+ return matches
 }

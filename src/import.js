@@ -66,13 +66,13 @@ export async function importPage(input,config,load=fetchPage){
    const doc=dom.window.document
    const canonical=doc.querySelector('link[rel~="canonical"]')?.getAttribute('href')
    url=allowed(url||canonical,config)
-   const {title,uuid,text,root}=extractPage(doc,url,config.site)
+   const {title,uuid,text,root,locked}=extractPage(doc,url,config.site)
    check(title.length<=1024&&text.length<=10000&&text.reduce((n,t)=>n+t.length,0)<=limits.article,'size')
    const notes=Array.from(root.querySelectorAll('ruby')).filter(eligible).map(r=>{
      const notes=Array.from(r.querySelectorAll('rt')).filter(eligible).map(rt=>rt.textContent)
      return plainText(r)+'（'+notes.join('')+'）'
    })
-   return {title,uuid,url,text,site:config.site,notes}
+   return {title,uuid,url,text,locked,site:config.site,notes}
  }catch(e){if(e.reason)throw e;check(false,'entry')}
  finally{dom.window.close()}
 }

@@ -1,7 +1,7 @@
 'use strict';
 
 // 画面遷移だけを試せる見本。すべての文章と状態は固定で、通信やファイル操作は行わない。
-const stages = ['start','loading','confirm','request','reply','invalid','review','original','omit','empty','saved'];
+const stages = ['start','loading','confirm','request','reply','invalid','review','suggestion','original','omit','empty','saved'];
 const views = ['off','loading','on','unavailable','stale'];
 const screens = [...stages.flatMap(s => [s + '-ja', s + '-en']), ...views.map(s => 'reader-' + s)];
 
@@ -89,10 +89,10 @@ function render(id) {
         <label for="paste">${t('回答を貼り付ける','Paste the reply')}</label><textarea id="paste" readonly></textarea>
         ${go('review',t('内容を確認','Check reply'),'secondary')}</details>
       ${actions(go('request',t('依頼に戻る','Back to request'),'text'),sub('まだ公開されません。','Nothing has been published.'))}`;
-  } else if (['review','original','omit'].includes(step)) {
+  } else if (['review','suggestion','original','omit'].includes(step)) {
     const choices = [
-      ['review',t('提案を使う','Use suggestion'),'きのう'],
-      ['original',t('元の読みを使う','Keep original'),'さくじつ'],
+      ['suggestion',t('提案を使う','Use suggestion'),'きのう'],
+      ['original',t('元のまま','Keep original'),'さくじつ'],
       ['omit',t('表示しない','Omit reading'),'—']
     ];
     panel = `${title}${heading('読みの確認（1件）','One reading to check')}
@@ -100,8 +100,7 @@ function render(id) {
       <div class="context" lang="ja"><mark>昨日</mark>、駅へ行った。<br>改札の向こうに、赤い傘が一本。</div>
       <div class="choices" role="group" aria-label="${t('昨日の読み','Reading for 昨日')}">
       ${choices.map(([to, label, reading]) => go(to, `<span>${label}</span><strong lang="ja">${reading}</strong>`, 'choice', `aria-pressed="${to === step}"`)).join('')}</div>
-      <details><summary>${t('ほかの修正案を見る（1 件）','See the other suggestion (1)')}</summary><p lang="ja">駅へ<mark>行った</mark>　おこなった → いった</p></details>
-      ${actions(go('reply',t('回答を選び直す','Change reply'),'text'),go('saved',t('校正結果を保存','Save corrections')))}`;
+      ${actions(go('reply',t('回答を選び直す','Change reply'),'text'),go('saved',t('校正結果を保存','Save corrections'),'',step==='review'?'disabled':''))}`;
   } else if (step === 'empty') {
     panel = `${title}${heading('修正案はありません','No corrections proposed')}
       ${sub('元の読みを使います。確認した記録として、修正がない場合もファイルを保存してください。','The original readings will be used. Save the file to record your review even when no changes are needed.')}

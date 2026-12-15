@@ -12,7 +12,8 @@ export function request(job,language){
    line.parts.push(line.chars.slice(line.p,t.start).join(''),'〈'+(i+1)+'|'+t.word+'|'+t.reading+'〉')
    line.p=t.end
  }
- const body=lines.map((l,i)=>(i+1)+' '+JSON.stringify(l.parts.join('')+l.chars.slice(l.p).join(''))).join('\n')
+ const locked=new Set(job.locked)
+ const body=lines.map((line,i)=>(i+1)+' '+(locked.has(i)?l.context+' ':'')+JSON.stringify(line.parts.join('')+line.chars.slice(line.p).join(''))).join('\n')
  const name='furigana-'+job.id.slice(0,12)
  const opening=[header,l.file+' · '+name+'-reply.txt',JSON.stringify([job.code,'END_CODE',[]]),l.summary,l.start+' · '+lines.length,l.title+' · '+JSON.stringify(job.title)].join('\n')
  const closing=l.end+' · '+job.end

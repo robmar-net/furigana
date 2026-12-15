@@ -6,10 +6,10 @@ location ~ "^/furigana/maps/[0-9a-f]{64}\.json$" {
     add_header Cache-Control "public, max-age=31536000, immutable";
     try_files $uri =404;
 }
-location = /furigana/reader.js {
+location ~ "^/furigana/reader\.[0-9a-f]{64}\.js$" {
     types { text/javascript js; }
     add_header Access-Control-Allow-Origin "https://example.org" always;
-    add_header Cache-Control "no-cache";
+    add_header Cache-Control "public, max-age=31536000, immutable";
     try_files $uri =404;
 }
 location = /furigana/index.json {

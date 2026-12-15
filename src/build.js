@@ -5,10 +5,10 @@ import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {home} from './setup.js'
 import {store,regular} from './workspace.js'
-import {limits} from './settings.js'
+import {limits,settings,requireSite} from './settings.js'
 import {requireValid as check} from './job.js'
 import {readings} from './review.js'
-import {stageRelease,switchRelease} from './release.js'
+import {stageRelease,switchRelease,footerTag} from './release.js'
 
 const lockPath=dir=>path.join(dir,'workspace','build.lock')
 
@@ -50,7 +50,8 @@ async function acquire(lock){
  }
 }
 
-export async function build(dir=home){
+export async function build(dir=home,base){
+ const config=await settings(dir)
  const db=store(dir)
  await db.init()
  const lock=lockPath(dir)
@@ -66,7 +67,7 @@ export async function build(dir=home){
        check(name.endsWith('.json'),'expected .json')
        const saved=JSON.parse(await regular(path.join(db.corrections,name),limits.approval))
        check(saved?.approved===true&&saved.v===2,'approval')
-       const job=await db.read(saved.job)
+       const job=requireSite(await db.read(saved.job),config)
        const rows=readings(job,saved)
        if(articles.has(job.key))throw Error('duplicate '+articles.get(job.key).label+' + '+label)
        articles.set(job.key,{job,label,readings:rows})
@@ -76,10 +77,13 @@ export async function build(dir=home){
      }
    }
    const entries=Array.from(articles.keys()).sort().map(key=>articles.get(key))
-   const stage=await stageRelease(dir,entries)
+   const {stage,asset}=await stageRelease(dir,entries)
+   const tag=base===undefined?null:footerTag(asset,config.site,base)
    for(const {job} of entries)await db.read(job.id)
+   const current=await settings(dir)
+   check(current.origin===config.origin&&current.site===config.site,'site')
    const paths=await switchRelease(dir,stage)
-   return {...paths,accepted:entries.map(x=>x.label)}
+   return {...paths,asset,tag,accepted:entries.map(x=>x.label)}
  }finally{await handle.close();await unlink(lock)}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
@@ -87,10 +91,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    if(process.argv[2]==='--recover'){
      console.log('退避先 / Saved lock',await recoverLock(),'· npm run build')
    }else{
-     const {current,backup,accepted}=await build()
+     const args=process.argv.slice(2)
+     check(!args.length||(args.length===2&&args[0]==='--base-url'),'--base-url https://…/')
+     const {current,backup,accepted,tag}=await build(home,args[1])
      console.log('公開用データ / Built',accepted.length,'→',current)
      for(const label of accepted)console.log('  ✓',label)
      if(backup)console.log('前回の出力 / Previous',backup)
+     console.log(tag||'タグを作成 / Generate footer · npm run build -- --base-url https://…/')
    }
  }catch(e){
    console.error('作成中止 / Build stopped ·',e.code||e.message)

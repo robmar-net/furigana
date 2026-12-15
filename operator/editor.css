@@ -114,7 +114,7 @@ body { margin: 0; background: #f6f5f0 }
 .editor :is(.sample,.context,.instructions) { white-space: pre-wrap }
 .sample { max-height: 48vh; overflow-y: auto }
 .editor .instructions { font-size: 15px; line-height: 1.65 }
-.editor button:disabled { cursor: progress; opacity: .65 }
+.editor button:disabled { cursor: not-allowed; opacity: .65 }
 .editor .choice { min-width: 0 }
 .editor .choice strong { min-width: 0 }
 #status { position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden }
@@ -125,3 +125,9 @@ body { margin: 0; background: #f6f5f0 }
 .editor .sub code { font-size: .95em }
 .editor .sample span { display:block }
 .editor h1:focus { outline: none }
+
+.editor [hidden] { display: none }
+.review-card { margin: 22px 0; border-top: 1px solid var(--line); padding-top: 18px }
+.review-card input[aria-invalid=true] { border-color: #983610 }
+.review-card input { color: var(--forest) }
+.review-card label { margin-top: 0 }

@@ -12,7 +12,7 @@ const launch=async handler=>{
  await new Promise(resolve=>s.listen(0,'127.0.0.1',resolve))
  return {url:'http://127.0.0.1:'+s.address().port,close:()=>s.close()}
 }
-let mode='ok',hits=[],index,raw
+let mode='ok',hits=[],index,raw,manualPage
 const assets=await launch(async(req,res)=>{
  hits.push(req.url)
  res.setHeader('Access-Control-Allow-Origin','*')
@@ -26,12 +26,12 @@ const assets=await launch(async(req,res)=>{
 const posts=await launch((req,res)=>{
  res.setHeader('Content-Type','text/html;charset=utf-8')
  const tag='<script type="module" src="'+assets.url+'/reader.js"></script>'
- res.end(fixture(req.url==='/'?'list':'hatena')+tag+tag.replace('.js','.js?duplicate'))
+ res.end((manualPage||fixture(req.url==='/'?'list':'hatena'))+tag+tag.replace('.js','.js?duplicate'))
 })
 const url=posts.url+'/entry/ame'
-const text=extractPage(new JSDOM(fixture('hatena')).window.document,url).text
+const {text,locked}=extractPage(new JSDOM(fixture('hatena')).window.document,url)
 const key=await articleKey(url)
-raw=JSON.stringify({v:1,key,revision:await revision(text),readings:[[[0,2,'きのう']],[[0,1,'あめ']],[],[],[[5,7,'しごと']]]})
+raw=JSON.stringify({v:1,key,revision:await revision(text,locked),readings:[[[0,2,'きのう']],[[0,1,'あめ']],[],[],[],[[5,7,'しごと']]]})
 index={v:1,entries:{[key]:await digest(raw)}}
 const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chrome'})
 try{
@@ -82,6 +82,28 @@ try{
  mode='damaged';await page.reload();await toggle.click();await page.waitForTimeout(150)
  assert.equal(await page.locator('ruby').count(),1)
  assert(!hits.some(x=>/wasm|dict|\\.gz/.test(x)))
+ mode='ok'
+ for(const [city,kana,reading] of [['東京','とうきょう','にほんばし'],['大阪','おおさか','にっぽんばし']]){
+   const author='<ruby>'+city+'<rt>'+kana+'</rt></ruby>'
+   manualPage='<body class="page-entry"><article class="entry"><div class="entry-content">'+author+'の日本橋。</div></article>'
+   const pageData=extractPage(new JSDOM(manualPage).window.document,url)
+   const rev=await revision(pageData.text,pageData.locked)
+   const data={v:1,key,revision:rev,readings:[[],[[1,4,reading]]]}
+   raw=JSON.stringify(data)
+   index.entries[key]=await digest(raw)
+   await page.goto(url);await toggle.click()
+   await page.waitForSelector('button[aria-pressed=true]')
+   assert.equal(await page.locator('ruby').first().evaluate(n=>n.outerHTML),author)
+   assert.equal(await page.locator('ruby rt').last().textContent(),reading)
+   await toggle.click()
+   assert.equal(await page.locator('.entry-content').innerHTML(),author+'の日本橋。')
+   data.readings[0]=[[0,2,'よみ']]
+   raw=JSON.stringify(data)
+   index.entries[key]=await digest(raw)
+   await page.reload();await toggle.click()
+   await page.getByText('もう一度試す').waitFor()
+   assert.equal(await page.locator('.entry-content').innerHTML(),author+'の日本橋。')
+ }
  assert.deepEqual(errors,[])
  console.log('Reader OK · list, retry, restoration, cancellation, stale and damaged data')
 }finally{await browser.close();posts.close();assets.close()}

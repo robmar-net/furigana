@@ -13,3 +13,9 @@ test('実際の二つの辞書を同じ位置で照合する',async()=>{
  assert.equal(result.spans.filter(x=>x.line===2&&x.word==='仕事').length,2)
  assert.deepEqual(await analyze(input),result)
 })
+
+test('長音は発音同士で照合し、表示には元の読みを残す',async()=>{
+ const {spans}=await analyze(['東京','今日','学校','利用','仕事','先生'])
+ assert.deepEqual(spans.map(t=>t.reading),['とうきょう','きょう','がっこう','りよう','しごと','せんせい'])
+ assert.deepEqual(spans.map(t=>!!t.supported),[true,true,true,true,true,false])
+})

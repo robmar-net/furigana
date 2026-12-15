@@ -21,30 +21,39 @@ for(const site of ['hatena','portal']){
    await page.click('details summary')
    await page.fill('#paste',reply(request.text,rows))
    await click('paste')
-   if(hatena)await click('omit')
+   await page.waitForSelector('[data-action="keep"]')
+   const keep=await page.locator('[data-action="keep"]').all()
+   if(hatena)await page.locator('[data-action="omit"]').first().click()
+   for(const button of keep.slice(hatena?1:0))await button.click()
    const saved=await download('save')
    await writeFile(path.join(dir,'corrections',saved.name),saved.text)
  },site)
- const initial=await build(dir)
- const current=await build(dir)
+ const origin=new URL(url).origin
+ const asset=hatena?'https://static.example.org':origin
+ const initial=await build(dir,asset+'/furigana/')
+ const current=await build(dir,asset+'/furigana/')
+ assert.equal(initial.tag,current.tag)
+ assert(snippet.includes(current.tag))
  const browser=await chrome()
  try{
    const page=await browser.newPage()
    page.setDefaultTimeout(5000)
    const errors=[],hits=[]
    page.on('pageerror',e=>errors.push(e.message))
-   const origin=new URL(url).origin
-   const asset=hatena?'https://static.example.org':origin
    const html=hatena?(await text('test/fixtures/hatena.html'))+snippet:snippet
-   let withdrawn=false,restored=false,updated=false
+   let tampered=false,withdrawn=false,restored=false,updated=false
    await page.route('**/*',async r=>{
      const u=new URL(r.request().url())
      if(u.origin===asset&&u.pathname.startsWith('/furigana/')){
        const name=u.pathname.slice(10)
        hits.push(name)
-       if(!/^(reader\.js|index\.json|maps\/[0-9a-f]{64}\.json)$/.test(name))return r.abort()
-       const body=withdrawn&&name==='index.json'?'{"v":1,"entries":{}}':await readFile(path.join(restored?current.backup:initial.current,name))
-       return r.fulfill({body,contentType:name==='reader.js'?'text/javascript':'application/json',
+       if(!/^(reader\.[0-9a-f]{64}\.js|index\.json|maps\/[0-9a-f]{64}\.json)$/.test(name))return r.abort()
+       let body=withdrawn&&name==='index.json'?'{"v":1,"entries":{}}':await readFile(path.join(restored?current.backup:initial.current,name))
+       if(name===current.asset.name){
+         assert(!r.request().headers().referer)
+         if(tampered)body=Buffer.concat([body,Buffer.from([10])])
+       }
+       return r.fulfill({body,contentType:name===current.asset.name?'text/javascript':'application/json',
          headers:hatena?{'Access-Control-Allow-Origin':origin}:{}})
      }
      if(u.origin!==origin){errors.push(u.origin);return r.abort()}
@@ -83,6 +92,15 @@ for(const site of ['hatena','portal']){
    withdrawn=false;restored=true
    await page.reload();await toggle.click()
    await page.waitForSelector('[aria-pressed=true]')
+   const messages=[]
+   page.on('console',m=>messages.push(m.text()))
+   hits.length=0
+   tampered=true
+   await page.reload()
+   assert(hits.includes(current.asset.name))
+   assert(!hits.includes('index.json'))
+   assert(messages.some(s=>/integrity/i.test(s)),messages.join(' '))
+   assert.equal(await toggle.count(),0)
    assert.deepEqual(errors,[])
    console.log(site,'· 校正から表示、更新、取り下げ、復旧 OK')
  }finally{await browser.close()}

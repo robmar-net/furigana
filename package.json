@@ -13,6 +13,7 @@
     "setup": "node src/setup.js",
     "build": "node src/build.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:corpus": "node test/corpus.js",
     "test:browser": "node test/reader.browser.js && node test/operator.browser.js && node test/omission.browser.js && node test/publishing.browser.js",
     "test:clean": "node test/clean-install.js"
   },

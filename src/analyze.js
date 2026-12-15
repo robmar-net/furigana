@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {gunzipSync} from 'node:zlib'
 import {ensureDictionary} from './setup.js'
 import {dictionary} from './assets.js'
-import {compareOffsets,splitSource,han,hiragana} from './offsets.js'
+import {compareOffsets,splitSource,han,agreements} from './offsets.js'
 
 let ready
 async function initialize(){
@@ -28,39 +28,30 @@ export function readyAnalyzers(){
  return ready??=initialize().catch(e=>{ready=null;throw e})
 }
 
-export async function analyze(text){
+export async function analyze(text,locked=[]){
  const {base,comparison}=await readyAnalyzers()
  const spans=[],guards=[],warnings=[]
+ const protectedLines=new Set(locked)
  for(const [line,s] of text.entries()){
-   if(!han.test(s))continue
+   if(protectedLines.has(line)||!han.test(s))continue
    let tokens,other
    try{tokens=splitSource(s,part=>base.tokenize(part))}
    catch{warnings.push({line,kind:'baseline'});continue}
    try{other=compareOffsets(s,comparison.tokenize(s))}
    catch{warnings.push({line,kind:'comparison'});other=new Map()}
-   const units=[]
+   const bounds=[spans.length]
    for(const [i,t] of tokens.entries()){
-     if(han.test(t.word))units.push({...t})
-     else if(/^[0-9０-９]+$/u.test(t.word)&&han.test(tokens[i+1]?.word||''))units.push({...t,reading:'-'})
+     const {start,end,word,reading}=t
+     if(han.test(word))spans.push({start,end,word,reading,line})
+     else if(/^[0-9０-９]+$/u.test(word)&&han.test(tokens[i+1]?.word||''))spans.push({start,end,word,reading:'-',line})
+     bounds.push(spans.length)
    }
-   const ends=new Map(units.map((t,i)=>[t.end,i]))
-   const starts=new Map(units.map((t,i)=>[t.start,i]))
-   const chars=Array.from(s)
-   for(const [range,pron] of other){
-     const [a,b]=range.split(':').map(Number),i=starts.get(a),j=ends.get(b)
-     if(i===undefined||j===undefined||j<i)continue
-     let original='',at=a
-     for(let k=i;k<=j;k++){
-       const t=units[k]
-       original+=chars.slice(at,t.start).join('')+(t.reading==='-'?t.word:t.reading)
-       at=t.end
-     }
-     if(hiragana(original)===pron){
-       guards.push([spans.length+i+1,spans.length+j+1])
-       if(i===j)units[i].supported=true
-     }
+   for(const [i,j] of agreements(tokens,other)){
+     const first=bounds[i]+1,last=bounds[j]
+     if(first>last)continue
+     guards.push([first,last])
+     if(first===last)spans[first-1].supported=true
    }
-   for(const t of units)spans.push({...t,line})
  }
  return {spans,guards,warnings,analyzers:['@patdx/kuromoji@1.0.4','IPADIC/kuromoji@0.1.2','lindera-wasm@7.4.2',dictionary.sha]}
 }

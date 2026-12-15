@@ -17,18 +17,22 @@ npm ci
 npm start
 ```
 
-Open the local address printed in the terminal. Select **English**. For a blog other than robmar.hatenablog.com, set your own origin in `site.local.json` as shown in the guide. Add [one script tag](examples/hatena-footer.html) to the shared footer after pointing it to your static host.
+Open the local address printed in the terminal. Select **English**. For a blog other than robmar.hatenablog.com, set your own origin in `site.local.json` as shown in the guide. Keep a separate working folder per blog. Back up earlier approvals and prepare those posts again. The earlier editor could preselect changes.
 
 ## For each post
 
 1. Run `npm start`. Load a URL or saved HTML. Confirm the article and your permission to share it.
 2. Attach one TXT file in your usual AI chat and paste the short prompt. Switching language also changes the prompt, file instructions and final note.
-3. Open the reply, check the flagged readings and put just the approved JSON in `corrections/`, even if nothing changed.
-4. Run `npm run build` from the project directory in a second terminal. Upload only the contents of `dist/`. Back up `workspace/` and your approved files privately.
+3. Open the reply. Decide every suggestion and warning, even after an empty reply. Put just the approved JSON in `corrections/`, even if nothing changed.
+4. In a second terminal run `npm run build -- --base-url https://static.example.org/furigana/` with your own static directory URL. Upload only the contents of `dist/`. Paste the printed tag into the footer once. Replace it when the reader changes. Back up `workspace/` and your approved files privately.
 
 ## For readers
 
 Choose **ふりがなを表示** on a prepared full post. Hiding readings preserves the author’s ruby. Automated readings may be wrong. Home and archive pages have no button.
+
+## Check the readings locally
+
+Run `npm run test:corpus` after setup to compare nine short examples with the original output and the expected readings. The report distinguishes matching readings from mismatches sent for review and misses.
 
 ## Try the screen preview
 

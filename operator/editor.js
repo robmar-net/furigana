@@ -60,7 +60,7 @@ function render(focus=true){
      ${sub('既存のふりがなは保持します','Existing ruby will be preserved')}
      </div>${station}</div>
      <div class="sample" tabindex="0" lang="ja">${job.text.map(s=>'<span>'+escape(s)+'</span>').join('')}</div>
-     ${job.notes.length?'<p>'+t('既存の読み（送信対象外）','Manual readings (excluded)')+' · '+escape(job.notes.join('、'))+'</p>':''}
+     ${job.notes.length?'<p>'+t('親文字だけを依頼に含めます。次の手動の読みは除外します','Only the base text is shared. These manual readings stay local')+' · '+escape(job.notes.join('、'))+'</p>':''}
      ${job.warnings.length?'<p class="warning">'+t('解析が不完全な行','Lines with incomplete analysis')+' · '+job.warnings.map(x=>x.line+1).join(', ')+'</p>':''}
      <h2>${t('この本文を AI に渡せますか？','Can you share this text with your AI chat?')}</h2>
      ${sub('記事の内容と利用条件を確認してください。ご自身で添付するまで AI には送信されません。','Check the text and your right to share it. No article goes to an AI service until you attach it yourself.')}
@@ -86,24 +86,39 @@ function render(focus=true){
      ${go('paste',t('内容を確認','Check reply'),'secondary')}</details>
      ${actions(requests?go('request',t('依頼に戻る','Back to request'),'text'):back,sub('まだ公開されません。','Nothing has been published.'))}`
  }else if(step==='review'){
-   const flagged=[],routine=[]
-   items.forEach(({row,flag,action,before,left,right},i)=>{
+   const reasons={
+     unknown:t('読み不明','Unknown reading'),number:t('数・日付・助数詞','Number, date or counter'),
+     unconfirmed:t('辞書の一致なし','No dictionary agreement'),context:t('手動ルビに続く語','After manual ruby'),
+     omission:t('AI が非表示を提案','AI suggests omission')
+   }
+   const total=items.filter(x=>x.source==='ai').length
+   const cards=items.map(({row,source,kind,line,flag,reasons:why,action,before,left,right,tail},i)=>{
+     const choice=(key,label,value)=>go(key,'<span>'+label+'</span><strong lang="ja">'+value+'</strong>','choice','data-index="'+i+'" aria-pressed="'+(key===action)+'"')
+     const number=(i+1)+' · '+t('行 '+(line+1),'Line '+(line+1))
+     if(source==='warning')return '<div class="review-card"><p class="warning">'+number+' · '+
+       (kind==='baseline'?t('解析できず、読みは付きません','Analysis failed. No readings for this line.'):t('辞書の照合ができません','Dictionary comparison failed.'))+
+       '</p><div class="context" lang="ja">'+escape(job.text[line])+'</div>'+choice('ack',t('確認しました','Acknowledge'),'')+'</div>'
      const word=escape(row[2]),reading=escape(row[3])
-     const choice=(key,label,value)=>go(key,`<span>${label}</span><strong lang="ja">${value}</strong>`,'choice',`data-index="${i}" aria-pressed="${key===action}"`)
-     const block=`<div class="context" lang="ja">${escape(left)}<mark>${word}</mark>${escape(right)}</div>
+     const info=[source==='ai'?t('AI の提案','AI suggestion'):t('元の読み','Original reading'),...why.map(k=>reasons[k])]
+     if(source==='ai'&&flag&&!why.length)info.push(t('辞書が元の発音を支持','Dictionaries support the original'))
+     const custom=action.startsWith('custom:')?action.slice(7):''
+     return `<div class="review-card">
+       <p class="sub">${number} · ${info.join(' · ')}</p>
+       <div class="context" lang="ja">${escape(left)}<mark>${word}</mark>${escape(right)}</div>
        <div class="choices" role="group" aria-label="${t(word+'の読み','Reading for '+word)}">
        ${reading==='?'?'':choice('use',t('提案を使う','Use suggestion'),reading)}
-       ${choice('keep',t('元の読みを使う','Keep original'),escape(before))}
-       ${choice('omit',t('表示しない','Omit reading'),'—')}</div>`
-     if(flag)flagged.push(block)
-     else routine.push(block)
+       ${choice('keep',t('元のまま','Keep original'),escape(before))}
+       ${choice('omit',t('表示しない','Omit reading'),'—')}</div>
+       <label for="own-${i}">${t('自分で入力（ひらがな）','Your reading in hiragana')}${tail?' · '+t('語尾は ','End with ')+escape(tail):''}</label>
+       <input aria-invalid="${!!custom&&unresolved(items[i])}" id="own-${i}" data-own="${i}" type="text" lang="ja" autocomplete="off" value="${escape(custom)}">
+       <span class="warning" ${custom&&unresolved(items[i])?'':'hidden'}>${t('表記と語尾を確認してください。','Check the kana, length and ending.')}</span>
+     </div>`
    })
-   const count=flagged.length
    panel=title+(items.length?
-     heading('読みの確認（'+count+'件）',count+' '+(count===1?'reading':'readings')+' to check')+
-     sub('文脈に合う読みを選んでください。読みが不明な場合は非表示にできます。','Choose the reading that suits each passage. Omit a reading if unsure.')+flagged.join('')+
-     (routine.length?`<details><summary>${t('ほかの修正案を見る','Other suggestions')} (${routine.length})</summary>${routine.join('')}</details>`:''):
-     heading('修正案はありません','No corrections proposed')+sub('元の読みを使います。修正がない場合もファイルを保存してください。','The original readings will be used. Save the file to record your review even when no changes are needed.'))+
+     heading('読みの確認（'+items.length+'件）',items.length+(items.length===1?' reading':' readings')+' to check')+
+     sub('AI の提案 '+total+'件。各項目を選ぶか、読みを入力してください。「?」のままなら表示されません。','AI suggestions · '+total+'. Choose or type a reading for each item. A “?” left unchanged has no reading.')+
+     '<p id="remaining" role="status"></p>'+go('accept','','secondary')+cards.join(''):
+     heading('修正案はありません','No corrections proposed')+sub('確認が必要な箇所は検出されませんでした。保存すると元の読みを使います。','No issues detected. Saving keeps the original readings.'))+
      actions(go('reply',t('回答を選び直す','Change reply'),'text'),save)
  }else{
    panel=`${title}${heading('保存するファイルは一つです','Keep just this file')}
@@ -120,10 +135,41 @@ function render(focus=true){
    <div class="lang" role="group" aria-label="${t('表示言語','Language')}">${lang('ja','日本語')}${lang('en','English')}</div></div>
    <div class="steps">${labels.map((label,i)=>`<span ${active===i?'aria-current="step"':''}><b>0${i+1}</b>${label}</span>`).join('')}</div>
    <section class="panel">${info?`<p id="msg" class="notice${notice.info?'':' error'}">${escape(info)}</p>`:''}${panel}</section></div></div>`
+ if(step==='review'&&items.length)updateReview()
  document.documentElement.lang=language
  document.title=$('h1').textContent+' · '+t('ふりがな','Furigana')
  status.textContent=info||$('h1').textContent
  if(focus){window.scrollTo(0,0);$('h1').focus({preventScroll:true})}
+}
+
+function canAccept(item){
+ return item.source==='ai'&&item.action==='pending'&&item.row[3]!=='?'
+}
+function unresolved(item){
+ if(!item.action.startsWith('custom:'))return item.action==='pending'
+ const k=item.action.slice(7)
+ return !/^[ぁ-ゖー]+$/u.test(k)||k.length>Math.max(10,8*(item.end-item.start))||k.length<=item.tail.length||!k.endsWith(item.tail)
+}
+function updateReview(){
+ const pending=items.filter(unresolved).length,available=items.filter(canAccept).length
+ $('#remaining').textContent=t('未確認 '+pending+'件','Pending · '+pending)
+ $('[data-action="save"]').disabled=!!pending
+ const batch=$('[data-action="accept"]')
+ batch.hidden=!available
+ batch.textContent=t('未選択の AI の読みをすべて採用（'+available+'件）','Accept all remaining AI readings ('+available+')')
+}
+function choose(index,action){
+ const input=$('#own-'+index)
+ const group=(input||$('[data-index="'+index+'"]')).closest('.review-card')
+ items[index].action=action
+ for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.action===action))
+ if(input){
+   if(!action.startsWith('custom:'))input.value=''
+   const invalid=action.startsWith('custom:')&&unresolved(items[index])
+   input.setAttribute('aria-invalid',String(invalid))
+   input.nextElementSibling.hidden=!invalid
+ }
+ updateReview()
 }
 
 async function api(data){
@@ -216,8 +262,11 @@ async function run(action,file){
      const result=await api({op,id:job.id,raw})
      if(!current())return
      items=result.items;step='review'
+   }else if(action==='accept'){
+     for(const item of items)if(canAccept(item))item.action='use'
    }else if(action==='save'){
-     const file=await api({op:'save',id:job.id,proposals:items.map(x=>x.row),choices:items.map(x=>x.action)})
+     if(items.some(unresolved))return
+     const file=await api({op:'save',id:job.id,proposals:items.filter(x=>x.source==='ai').map(x=>x.row),choices:items.map(x=>x.action)})
      if(!current())return
      download(filename(),JSON.stringify(file))
      step='saved'
@@ -234,6 +283,7 @@ async function run(action,file){
  if(current())render()
 }
 root.addEventListener('input',e=>{
+ if(!busy&&e.target.dataset.own!==undefined)choose(e.target.dataset.own,e.target.value?'custom:'+e.target.value:'pending')
  if(e.target.id==='entry')url=e.target.value
  if(e.target.id==='paste')paste=e.target.value
 })
@@ -247,8 +297,7 @@ root.addEventListener('click',e=>{
  const {index,action}=button.dataset
  if(index!==undefined){
    if(busy)return
-   items[index].action=action
-   for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button))
+   choose(index,action)
  }else run(action)
 })
 root.addEventListener('keydown',e=>{if(e.target.id==='entry'&&e.key==='Enter'&&!e.isComposing)run('load')})

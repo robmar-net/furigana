@@ -6,7 +6,7 @@ Start the local editor with `npm start` and choose **English**. This example use
 
 ## 1. Check the article
 
-Load an article URL or open saved HTML. Check the title, address and text. The manual reading for 澪 is listed separately. Choose **I can share this article** only when you have permission to share the material.
+Load an article URL or open saved HTML. Check the title, address and text. The request includes 澪 as context. The manual reading みお stays local. Choose **I can share this article** only when you have permission to share the material.
 
 ![Check the article](images/article-en.png)
 
@@ -18,7 +18,7 @@ Choose **Download request**. Attach the TXT in your usual AI chat. Choose **Copy
 
 ## 3. Choose the reading in context
 
-Open the reply file or paste its JSON. In 赤い傘が一本, choose **Use suggestion** for いっぽん. The check mark shows the current choice. Suggestions may already be selected. Choose **Keep original** or **Omit reading** where appropriate. Under **Other suggestions**, we kept きのう for 昨日.
+Open the reply file or paste its JSON. In 赤い傘が一本, choose **Use suggestion** for いっぽん. Nothing is preselected. For 昨日 and 傘 we chose **Keep original**. You can also omit a reading or type it in hiragana. Even a reply without edits can leave items to check. Save becomes available when the pending count reaches zero.
 
 ![Choose the reading in context](images/review-en.png)
 
@@ -30,7 +30,7 @@ Choose **Save corrections** and check Downloads. Even with zero edits, put only 
 
 ## 5. Build the reading files
 
-Run `npm run build`. Upload only the contents of `dist/` and install the footer tag once. When the sample opens, the only ruby is the author’s original reading for 澪.
+Run `npm run build -- --base-url https://static.example.org/furigana/` with your public directory URL. Upload only the contents of `dist/` and install the printed footer tag. Replace the tag after a reader update. When the sample opens, the only ruby is the author’s original reading for 澪.
 
 ![Build the reading files](images/reader-off.png)
 

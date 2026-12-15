@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
 import {home} from './setup.js'
-import {settings,limits} from './settings.js'
+import {settings,limits,requireSite} from './settings.js'
 import {importPage} from './import.js'
 import {store} from './workspace.js'
 import {analyze,readyAnalyzers} from './analyze.js'
@@ -33,7 +33,7 @@ export async function serve({dir=home,config,port=0}={}){
    if(op==='prepare'){
      const page=await importPage(data,config)
      let baseline
-     try{baseline=await analyze(page.text)}catch{check(false,'setup')}
+     try{baseline=await analyze(page.text,page.locked)}catch{check(false,'setup')}
      const job=await createJob(page,baseline)
      if(drafts.size>=8)drafts.delete(drafts.keys().next().value)
      drafts.set(job.id,job)
@@ -52,10 +52,10 @@ export async function serve({dir=home,config,port=0}={}){
      try{file=JSON.parse(raw)}catch{check(false,'json')}
      check(file?.v===2&&file.approved===true,'legacy')
      check(!id||id===file.job,'mismatch')
-     const job=await jobs.read(file.job)
+     const job=requireSite(await jobs.read(file.job),config)
      return {job:describe(job),items:reopen(job,file)}
    }
-   const job=await jobs.read(id)
+   const job=requireSite(await jobs.read(id),config)
    if(op==='request')return request(job,data.lang)
    if(op==='reply')return {job:describe(job),items:review(job,parseReply(job,raw))}
    check(op==='save'&&Array.isArray(data.choices))

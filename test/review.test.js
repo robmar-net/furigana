@@ -4,7 +4,7 @@ import {createJob} from '../src/job.js'
 import {review,approve,reopen,readings} from '../src/review.js'
 const job=await createJob({title:'冬',site:'hatena',url:'https://example.org/entry/a',text:['朝、仕事で駅に行った。','12人']},{
  spans:[[0,0,1,'朝','あさ'],[0,2,4,'仕事','しごと'],[0,5,6,'駅','えき'],[0,7,9,'行っ','おこなっ'],[1,0,2,'12','-'],[1,2,3,'人','ひと']].map(([line,start,end,word,reading])=>({line,start,end,word,reading})),
- guards:[[2,2]],warnings:[],analyzers:['test']})
+ guards:[[1,1],[2,2],[3,3]],warnings:[],analyzers:['test']})
 const rows=[[2,2,'仕事で','しごどで'],[4,4,'行った','いった'],[5,6,'12人','じゅうににん']]
 test('送り仮名を含む候補を非表示にして保存し、再度開く',()=>{
  const r=review(job,rows)
@@ -20,7 +20,7 @@ test('送り仮名を含む候補を非表示にして保存し、再度開く',
    assert.throws(()=>reopen(job,{...a,edits:[]}))
  }
  assert.doesNotThrow(()=>review(job,[[2,2,'仕事で','?']]))
- assert.equal(readings(job,approve(job,[],[]))[0].length,4)
+ assert.equal(readings(job,approve(job,[],['keep','keep']))[0].length,4)
  assert.throws(()=>reopen(job,[job.code,job.end,[]]))
 })
 test('一行でも不正なら全体を拒否する',()=>{
@@ -46,4 +46,28 @@ test('辞書が支持する区間の一部、結合案、読み不明の原文�
    assert.equal(result.find(x=>x[0]===0)?.[2],{keep:'しごと',use:'しごどでえき',omit:undefined}[choice])
    assert.equal(result.find(x=>x[0]===9)?.[2],choice==='use'?'よし':undefined)
  }
+})
+
+test('全提案の未選択を拒み、本人が入力した読みを復元する',()=>{
+ assert(review(job,rows).every(x=>x.action==='pending'))
+ assert.throws(()=>approve(job,rows))
+ for(const invalid of ['pending','custom:','custom:しごと','custom:仕事で','custom:あ'.padEnd(60,'あ')+'で',null])
+   assert.throws(()=>approve(job,rows,[invalid,'keep','keep']))
+ const file=approve(job,rows,['custom:しごとで','omit','keep'])
+ assert.equal(reopen(job,file)[0].action,'custom:しごとで')
+ assert.deepEqual(readings(job,file)[0][1],[2,5,'しごとで'])
+ assert.throws(()=>reopen(job,{...file,choices:['pending','omit','keep']}))
+})
+test('空の返信でも不一致、助数詞、解析失敗を無視できない',()=>{
+ const sample={...job,warnings:[{line:0,kind:'comparison'},{line:1,kind:'baseline'}]}
+ const items=review(sample,[])
+ assert.deepEqual(items.map(i=>i.kind||i.row[2]),['行っ','12人','comparison','baseline'])
+ assert.throws(()=>approve(sample,[],[]))
+ assert.throws(()=>approve(sample,[],['keep','keep','ack','keep']))
+ const result=approve(sample,[],['keep','custom:じゅうににん','ack','ack'])
+ assert.deepEqual(readings(sample,result)[1],[[0,3,'じゅうににん']])
+ const missing=review(job,[[2,2,'仕事','?']])[0]
+ assert(missing.reasons.includes('omission'))
+ assert.equal(missing.action,'pending')
+ assert.throws(()=>approve(job,[missing.row],['use','keep','keep']))
 })

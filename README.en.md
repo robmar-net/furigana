@@ -4,7 +4,7 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 [日本語](README.md) · [MIT license](LICENSE)
 
-**[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.1.1/furigana.html)** (about 89 MB) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/tag/v0.1.1)
+**[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html)** (about 89 MB) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/tag/v0.2.0)
 
 **Open `furigana.html` in your browser.** The one-file edition runs offline in Japanese or English. It includes both dictionaries. The author needs no terminal, account, API key or hosting.
 

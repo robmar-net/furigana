@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [MIT ライセンス](LICENSE)
 
-**[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.1.1/furigana.html)**（約 89 MB） · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/tag/v0.1.1)
+**[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html)**（約 89 MB） · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/tag/v0.2.0)
 
 **`furigana.html` をダブルクリックして開きます。** 辞書を二つ内蔵した、日本語・英語対応のツールです。オフラインで使えます。記事を書く方にターミナル、アカウント、API キー、サーバーは不要です。
 

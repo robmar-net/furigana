@@ -4,7 +4,7 @@
 
 ## 単一ファイル版
 
-[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.1.1/furigana.html) · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログ](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja)
+[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html) · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログ](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja)
 
 **`furigana.html`** をブラウザーで開きます。辞書が二つ入っています。「例文を試す」はオフラインでも使えます。タブを閉じると作業中の内容は消えます。
 

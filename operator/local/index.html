@@ -39,7 +39,11 @@
    <div id="startSkipped" class="inset omissions" hidden></div>
    <div class="actions"><button id="add" class="primary" data-t="add"></button><button id="edit" data-t="edit"></button><button id="remove" class="danger" data-t="remove"></button></div>
    <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button id="cancel" data-t="cancel"></button></div>
-   <button id="resume" class="link" data-t="resume" hidden></button>
+   <div class="row">
+    <button id="openReview" class="minor" data-t="openReview"></button>
+    <input id="reviewFile" type="file" accept=".json,application/json" hidden>
+    <button id="resume" class="link" data-t="resume" hidden></button>
+   </div>
   </div>
   <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
  </section>
@@ -74,6 +78,11 @@
     <label for="response" data-t="reply"></label><textarea id="response" rows="3" spellcheck="false" data-ph="replyHint"></textarea>
     <div class="row"><button id="openReply" data-t="openReply"></button><input type="file" id="replyFile" accept=".txt,.json" hidden><button id="apply" data-t="apply"></button></div>
    </div>
+  </section>
+  <section class="card optional">
+   <h2 data-t="privateTitle"></h2>
+   <p id="privateInfo" data-t="privateInfo"></p>
+   <button id="saveReview" aria-describedby="privateInfo" data-t="saveReview"></button>
   </section>
   <div class="row spread"><button class="link" id="backSource" data-t="back"></button><button class="primary" id="next" data-t="next"></button></div>
  </section>

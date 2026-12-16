@@ -1,6 +1,7 @@
 import {messages} from './messages.js'
 import {notationView,parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
 import {sourceFile,passages,fetchPost} from '../../src/local/import.js'
+import {isReview,needsAnalysis,readReview,reviewLimit,saveReview} from '../../src/local/recovery.js'
 import {Session} from '../../src/local/session.js'
 import {request,acceptReply} from '../../src/local/exchange.js'
 import {hiragana} from '../../src/offsets.js'
@@ -179,6 +180,7 @@ el('file').onchange=async()=>{
  try{
    const text=await sourceFile(file)
    if(id!==sourceTicket)return
+   if(isReview(text))return status('privateOnly',true)
    const notation=/\.md$/i.test(file.name)||(/\.txt$/i.test(file.name)&&value('mode')==='notation')
    const mode=notation?'notation':'html'
    if(pageSource(text,mode))pick(passages(text))
@@ -190,9 +192,9 @@ function pageSource(text,mode){
 }
 function busy(on){
  show('busy',on)
- for(const id of ['source','mode','example','openFile','openUrl','add','edit','remove','fetch','insert','resume'])el(id).disabled=on
+ for(const id of ['source','mode','example','openFile','openUrl','add','edit','remove','fetch','insert','resume','openReview'])el(id).disabled=on
 }
-function run(doc,id){
+function run(doc,id,ready){
  const send=()=>{
    progress='analyzing'
    set('progress',t(progress))
@@ -218,22 +220,91 @@ function run(doc,id){
      else if(data.error)failed()
      else if(data.ready)send()
      else if(data.id===id){
-       try{openReview(doc,data.value)}
+       try{ready(data.value)}
        catch{failed()}
      }
    }
  }catch{failed()}
 }
 click('cancel',()=>{
+ sourceTicket++
  ticket++
  engine?.terminate()
  engine=null
  busy(false)
  status()
 })
+const emptyAnalysis=()=>({spans:[],guards:[],warnings:[],analyzers:[]})
+function analyze(doc,operation,id,ready){
+ if(!needsAnalysis(doc,operation))return ready(emptyAnalysis())
+ busy(true)
+ progress='ipadic'
+ set('progress',t(progress))
+ run(doc,id,ready)
+}
+const editorVersion=el('version').textContent
+click('saveReview',async()=>{
+ const current=session
+ const id=sourceTicket
+ try{
+   const text=await saveReview(current,editorVersion)
+   if(current===session&&id===sourceTicket&&screen==='work'){
+     download(text,'furigana-private-review.json','application/json')
+     status()
+   }
+ }catch(e){
+   if(current===session&&id===sourceTicket&&screen==='work')status(e.message==='size'?'privateSize':'privateSaveError',true)
+ }
+})
+click('openReview',()=>el('reviewFile').click())
+el('reviewFile').onchange=async()=>{
+ const file=el('reviewFile').files[0]
+ el('reviewFile').value=''
+ if(!file)return
+ const source=++sourceTicket,id=++ticket
+ const current=()=>source===sourceTicket&&id===ticket&&screen==='start'
+ function failed(e){
+   if(!current())return
+   busy(false)
+   status(e.message==='size'?'privateSize':'privateError',true)
+ }
+ busy(true)
+ status()
+ progress='restoring'
+ set('progress',t(progress))
+ try{
+   const text=await sourceFile(file,reviewLimit)
+   if(!current())return
+   const saved=readReview(text,editorVersion)
+   const {doc,operation}=saved
+   if(pageSource(doc.raw,doc.mode))throw Error('page')
+   analyze(doc,operation,id,async analysis=>{
+     try{
+       const candidate=await saved.restore(analysis)
+       if(!current())return
+       busy(false)
+       // 本文が同じでも別の判断を上書きするため、確認後に初めて置き換える。
+       function replace(){
+         if(!current())return
+         if(el('modal').open)el('modal').close()
+         sourceTicket++
+         place(doc.raw,doc.mode)
+         resultText=''
+         for(const field of ['result','clean','custom','url'])el(field).value=''
+         el('passages').replaceChildren()
+         openReview(candidate)
+         focusDecision()
+       }
+       if(session||sourceText())modal('replaceReview','replaceReviewInfo','proceed',replace)
+       else replace()
+     }catch(e){failed(e)}
+   })
+ }catch(e){failed(e)}
+}
 function begin(action){
  const raw=sourceText()
  if(!raw.trim())return status('empty',true)
+ if(isReview(raw))return status('privateOnly',true)
  sourceTicket++
  status()
  try{
@@ -254,14 +325,7 @@ function begin(action){
      return
    }
    function start(){
-     if(action==='edit'||doc.locked.length===doc.text.length){
-       openReview(doc,{spans:[],guards:[],warnings:[],analyzers:[]})
-       return
-     }
-     busy(true)
-     progress='ipadic'
-     set('progress',t(progress))
-     run(doc,++ticket)
+     analyze(doc,action,++ticket,analysis=>openReview(new Session(doc,analysis,action)))
    }
    if(session)modal('replace','replaceInfo','proceed',start)
    else start()
@@ -274,8 +338,8 @@ function resetAI(){
  show('aiPanel',false)
  for(const id of ['prompt','request','response'])el(id).value=''
 }
-function openReview(doc,analysis){
- const next=new Session(doc,analysis)
+function openReview(next){
+ const doc=next.doc
  busy(false)
  original=doc
  session=next
@@ -404,6 +468,9 @@ function changed(){
  resetAI()
  status(wasOpen?'changed':'')
  draw()
+ focusDecision()
+}
+function focusDecision(){
  if(selected)el(selected.source==='warning'?'ack':'reading').focus()
  else el('next').focus()
 }

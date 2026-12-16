@@ -1,13 +1,13 @@
 import {parse} from 'parse5'
 import {protectedNode} from './source.js'
 const limit=4000000
-function decode(bytes){
- if(bytes.byteLength>limit)throw Error('size')
+function decode(bytes,max=limit){
+ if(bytes.byteLength>max)throw Error('size')
  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
 }
 export async function sourceFile(file,max=limit){
  if(!file||file.size>max)throw Error('size')
- return decode(await file.arrayBuffer())
+ return decode(await file.arrayBuffer(),max)
 }
 function listed(node,name){
  return node.attrs?.find(x=>x.name===name)?.value||''

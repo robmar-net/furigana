@@ -18,3 +18,10 @@ test('不正な UTF-8、大きいファイル、キャンセルを拒む',async(
  for(const file of [new Blob([new Uint8Array([255])]),new Blob(['x'.repeat(4000001)]),null])await assert.rejects(sourceFile(file))
  assert.equal(await sourceFile(new Blob(['駅\r\n'])),'駅\r\n')
 })
+
+test('指定上限はファイル表示サイズと実バイト数の双方に適用する',async()=>{
+ const actual=new Blob(['x'.repeat(4000001)])
+ assert.equal((await sourceFile(actual,4000001)).length,4000001)
+ await assert.rejects(sourceFile({size:1,arrayBuffer:()=>actual.arrayBuffer()},4000000),/size/)
+ await assert.rejects(sourceFile({size:1,arrayBuffer:()=>new Blob(['駅']).arrayBuffer()},2),/size/)
+})

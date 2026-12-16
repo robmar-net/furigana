@@ -17,6 +17,7 @@ maps/
 *-corrections.txt
 *-corrections.json
 *-map.json
+furigana-private-review*.json
 
 # 生成物とローカル設定
 dist/

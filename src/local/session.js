@@ -14,8 +14,14 @@ function describe(item,ambiguities){
  item.candidates=item.merged?[]:ambiguities[0].readings
 }
 
+export function target(item){
+ return JSON.stringify([item.source,item.line,item.start,item.end,item.row,item.kind])
+}
+
 export class Session{
- constructor(doc,analysis){
+ constructor(doc,analysis,operation='add'){
+   this.operation=operation
+   this.history=[]
    this.doc=doc
    this.job={...analysis,text:doc.text,locked:doc.locked}
    const risks=new Map()
@@ -45,9 +51,12 @@ export class Session{
    return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.prior&&!i.ambiguities)
  }
  // 確定済みの範囲も依頼に含めるが、後で一括承認に混ぜない。
- snapshot(){
+ currentJob(){
    const spans=this.ranges.filter(r=>!r.owned).map(r=>({...r,reading:r.reading??(r.digits?'-':'?')}))
-   const job={...this.job,spans,guards:[]}
+   return {...this.job,spans,guards:[]}
+ }
+ snapshot(){
+   const job=this.currentJob()
    const identity=JSON.stringify(['L1',this.doc.raw,this.doc.mode,job,this.version,this.ranges,this.items])
    return {job,identity}
  }
@@ -70,9 +79,14 @@ export class Session{
    }
    const retained=this.items.filter(i=>i.source==='warning'||!offered.some(x=>inside(i,x)))
    this.items=[...offered,...retained]
+   this.history.push(['reply',rows])
    this.version++
  }
  edit(range,reading){
+   this.#applyEdit(range,reading)
+   this.history.push(['edit',range.line,range.start,range.end,range.word,reading])
+ }
+ #applyEdit(range,reading){
    const {line,start,end,word}=range
    const next={line,start,end,word,reading,edited:true}
    check(reading===null||typeof reading==='string','reading')
@@ -98,6 +112,7 @@ export class Session{
  }
  choose(item,action){
    check(this.items.includes(item)&&item.action==='pending','pending')
+   const record=['choose',this.items.indexOf(item),target(item),action]
    if(item.source==='warning')check(action==='ack')
    else if(action==='keep'&&item.originals){
      this.items.splice(this.items.indexOf(item),1,...item.originals)
@@ -105,10 +120,11 @@ export class Session{
      check(action==='omit'||action==='use'&&item.source==='ai'||action.startsWith('custom:'))
      const reading=action.startsWith('custom:')?action.slice(7):action==='omit'||item.row[3]==='?'?null:item.row[3]
      if(reading&&item.tail)check(reading.endsWith(item.tail)&&reading.length>item.tail.length,'ending')
-     this.edit({...item,word:item.row[2]},reading)
+     this.#applyEdit({...item,word:item.row[2]},reading)
      delete item.originals
    }
    item.action=action
+   this.history.push(record)
    this.version++
  }
  batch(){

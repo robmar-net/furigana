@@ -12,7 +12,7 @@ const fields=['VERSION','APP','STYLE','ENGINE','ASSETS','TOGGLE','NOTICES']
 
 // バンドルに含められるソースを制限し、旧版の自動起動を防ぐ。
 export function checkInput(path){
- const local=/^(?:operator\/local\/(?:editor|messages)|src\/(?:analysis-core|assets|offsets|review|validation|local\/(?:engine|exchange|import|instructions-en|instructions-ja|reading-evidence|session|source|worker)))\.js$/
+ const local=/^(?:operator\/local\/(?:editor|messages)|src\/(?:analysis-core|assets|offsets|review|validation|local\/(?:engine|exchange|import|instructions-en|instructions-ja|reading-evidence|recovery|session|source|worker)))\.js$/
  const library=/^node_modules\/(?:@patdx\/kuromoji|fflate|lindera-wasm|parse5|entities)\/[\w./-]+\.m?js$/
  if(path.includes('..')||(!local.test(path)&&!library.test(path)))throw Error('unexpected input '+path)
 }

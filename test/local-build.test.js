@@ -6,8 +6,10 @@ import {join} from 'node:path'
 import {pack,writeEditor,checkInput} from '../src/local/build.js'
 
 test('単一 HTML の不足、外部参照、閉じタグ、私的ファイルを拒む',()=>{
- const fields={APP:'abc',NOTICES:'copyright',ENGINE:'x',STYLE:'css',TOGGLE:'y',ASSETS:'{}'}
+ const fields={VERSION:'v0.2.1',APP:'abc',NOTICES:'copyright',ENGINE:'x',STYLE:'css',TOGGLE:'y',ASSETS:'{}'}
  const template=Object.keys(fields).map(k=>'/*'+k+'*/').join(' ')
+ assert.equal(pack(template,fields),Object.values(fields).join(' '))
+ assert.throws(()=>pack(template,{...fields,VERSION:'v0.2.1<'}),/invalid VERSION/)
  assert.throws(()=>pack(template,{...fields,NOTICES:''}))
  assert.throws(()=>pack(template,{...fields,ENGINE:'</ScRiPt>'}))
  assert.throws(()=>pack('<!--empty-->',fields))

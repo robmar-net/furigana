@@ -8,7 +8,7 @@ import {loadAssets} from './assets.js'
 
 const digest=data=>createHash('sha256').update(data).digest('hex')
 const text=file=>readFile(file,'utf8')
-const fields=['APP','STYLE','ENGINE','ASSETS','TOGGLE','NOTICES']
+const fields=['VERSION','APP','STYLE','ENGINE','ASSETS','TOGGLE','NOTICES']
 
 // バンドルに含められるソースを制限し、旧版の自動起動を防ぐ。
 export function checkInput(path){
@@ -28,6 +28,7 @@ async function bundle(entry){
 
 export function pack(template,content){
  if(/<(?:script\b[^>]*\bsrc\s*=|link\b|iframe\b|img\b)/i.test(template))throw Error('external tag')
+ if(!/^v\d+\.\d+\.\d+$/.test(content.VERSION))throw Error('invalid VERSION')
  for(const field of fields){
    if(!content[field]?.trim()||/<\/script/i.test(content[field])||template.split('/*'+field+'*/').length!==2)throw Error('invalid '+field)
  }
@@ -38,6 +39,7 @@ export async function assemble(){
  const encode=b=>b.toString('base64')
  const ipadic=Object.fromEntries(Object.entries(payload.ipadic).map(([k,b])=>[k,encode(b)]))
  return pack(await text('operator/local/index.html'),{
+   VERSION:'v'+JSON.parse(await text('package.json')).version,
    APP:await bundle('operator/local/editor.js'),
    ENGINE:await bundle('src/local/worker.js'),
    STYLE:await text('operator/local/editor.css'),
@@ -69,5 +71,10 @@ export async function writeEditor(dir='out',make=assemble){
  return info
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- console.log(await writeEditor())
+ const info=await writeEditor()
+ const sums=join('out','SHA256SUMS')
+ const staged=sums+'.'+randomUUID()+'.tmp'
+ await writeFile(staged,info.sha+'  furigana.html\n',{flag:'wx'})
+ await rename(staged,sums)
+ console.log(info)
 }

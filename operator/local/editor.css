@@ -8,6 +8,7 @@ header{border-bottom:1px solid var(--line)}
 .bar,.spread{justify-content:space-between}
 .bar{min-height:5rem}
 .brand{font:600 1.48rem var(--serif);color:var(--green)}
+#version{display:block;color:var(--muted);font:500 .8rem/1.3 system-ui}
 .seal{display:grid;font-size:1.28rem;line-height:1;width:2.22rem;height:2.46rem;text-align:center;align-content:center;gap:2px;border:1.6px solid currentColor;border-radius:.32rem}
 .seal small{font:700 .62rem/1 system-ui;color:var(--orange)}
 .language{gap:.15rem}

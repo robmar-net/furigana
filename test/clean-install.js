@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtemp,mkdir,copyFile,readdir,stat} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {readFile,mkdtemp,mkdir,copyFile,readdir,stat} from 'node:fs/promises'
 import {join,dirname} from 'node:path'
 import os from 'node:os'
 
@@ -8,7 +9,7 @@ import os from 'node:os'
 const cwd=await mkdtemp(join(os.tmpdir(),'furi-clean-'))
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)
 for(const name of files){
- assert(/^(?:\.gitignore|README(?:\.en)?\.md|LICENSE|package(?:-lock)?\.json|docs\/images\/(?:(?:article|request|review|saved)-(?:ja|en)|reader-(?:off|on))\.png|(?:test|docs|operator|examples|preview|src)\/[\w./-]+\.(?:js|md|html|css|example))$/.test(name),name)
+ assert(/^(?:\.gitignore|\.github\/workflows\/pages\.yml|README(?:\.en)?\.md|LICENSE|package(?:-lock)?\.json|docs\/images\/(?:(?:article|request|review|saved)-(?:ja|en)|reader-(?:off|on))\.png|(?:test|docs|operator|examples|preview|src)\/[\w./-]+\.(?:js|md|html|css|example))$/.test(name),name)
  assert(!/(?:^|\/)(?:vendor|workspace|corrections|node_modules|out|dist|\.maister)\//.test(name),name)
  assert(!name.endsWith('/furigana.html')&&name!=='furigana.html',name)
  const target=join(cwd,name)
@@ -27,7 +28,9 @@ run(process.execPath,'--input-type=module','-e',[
 run(process.execPath,'--test','test/distribution.test.js')
 run(process.execPath,'test/publishing.browser.js')
 run(process.execPath,'src/local/build.js')
-assert.deepEqual(await readdir(join(cwd,'out')),['furigana.html'])
+assert.deepEqual((await readdir(join(cwd,'out'))).sort(),['SHA256SUMS','furigana.html'])
+const sha=createHash('sha256').update(await readFile(join(cwd,'out','furigana.html'))).digest('hex')
+assert.equal(await readFile(join(cwd,'out','SHA256SUMS'),'utf8'),sha+'  furigana.html\n')
 run(process.execPath,'test/local-file.browser.js')
 async function measure(dir){
  let bytes=0

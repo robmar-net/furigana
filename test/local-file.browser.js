@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
+const version=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version
 const dir=await mkdtemp(join(tmpdir(),'furigana-only-'))
 const file=join(dir,'furigana.html')
 await copyFile('out/furigana.html',file)
@@ -22,6 +23,7 @@ for(const browserType of [chromium,webkit]){
    page.on('request',r=>{if(/^https?:/.test(r.url()))hits.push(r.url())})
    await page.goto(pathToFileURL(file).href)
    const el=id=>page.locator('#'+id)
+   assert.equal(await el('version').innerText(),'v'+version)
    const click=id=>el(id).click()
    const put=s=>el('source').fill(s)
    const result=()=>el('result').inputValue()

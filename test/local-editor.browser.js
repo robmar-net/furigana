@@ -20,7 +20,7 @@ const worker=`self.onmessage=({data})=>{
 }`
 const path=join(dir,'fixture.html')
 const awaitedCSS=await load('editor.css')
-const html=template.replace('/*STYLE*/',()=>awaitedCSS).replace('/*APP*/',()=>outputFiles[0].text).replace('/*ENGINE*/',()=>worker).replace('/*ASSETS*/','{}')
+const html=template.replace('/*VERSION*/','v0.0.0').replace('/*STYLE*/',()=>awaitedCSS).replace('/*APP*/',()=>outputFiles[0].text).replace('/*ENGINE*/',()=>worker).replace('/*ASSETS*/','{}')
 await writeFile(path,html)
 const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chrome'})
 try{

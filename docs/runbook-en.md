@@ -94,6 +94,12 @@ cmp furigana.html pages.html
 
 Pages shares an origin with other projects under `robmar-net.github.io`. The editor does not persist drafts. Revisit origin isolation before adding browser storage. Keep the legacy reader off this site.
 
+### Which branch receives a fix?
+
+- Use `main` for the single-file editor, Pages and its release process. Use `legacy` for the hosted server, reader and footer. For shared code or dependencies, check both branches. Apply the smallest relevant fix and regression test separately to each affected branch. Record the corresponding commits or why a backport is unnecessary.
+- For a hosted release, test the exact `legacy` commit in a fresh checkout with `npm ci`, `npm run setup`, `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Publish an annotated Git tag `legacy-vX.Y.Z` on that commit. Include changes and upgrade instructions in the tag message. Push just that tag and verify its commit on GitHub.
+- Distribute the tagged source through GitHub’s **Tags** page. Each operator builds their own `dist/`. Reserve published GitHub Releases and `vX.Y.Z` tags for the single-file editor, since publishing a Release triggers Pages. See the [security policy](../SECURITY.md).
+
 ## Hosted edition · legacy
 
 The remaining sections describe the separate hosted edition retained on `legacy`. [Illustrated hosted guide](guide-en.md).

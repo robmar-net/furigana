@@ -59,3 +59,49 @@ test('はてなと Markdown のブロック内は解析せず、閉じた直後�
    assert.deepEqual(parseSource(open+nl+'秘密'+nl+station,'notation').text,[])
  }
 })
+
+test('フォトライフの画像と代替テキストを除き、直後の本文を校正する',()=>{
+ const raw='[f:id:example:20260101000000p:image:w300:left:alt=白い雲]駅で待つ。\n\n雨が降る。'
+ assert.deepEqual(parseSource(raw,'notation').text,['駅で待つ。','雨が降る。'])
+})
+
+test('画像の両側だけを編集し、既存ルビ、保護範囲、改行を維持する',()=>{
+ for(const nl of ['\n','\r\n'])for(const option of ['',':image:w300:left:alt=白い雲',':plain:right:h80:title=:alt=白い雲',':alt=空:title=雲:plain']){
+   const photo='[f:id:some_id:20260101000000p'+option+']'
+   const raw='𠮷の空'+photo+'駅'+photo+manual+nl+'雨'
+   const doc=parseSource(raw,'notation')
+   assert.deepEqual(doc.text,['𠮷の空','駅','澪','雨'])
+   const marked=applyEdits(doc,[{line:1,start:0,end:1,word:'駅',reading:'えき'}])
+   assert.equal(marked,raw.replace('駅',station))
+   const again=parseSource(marked,'notation')
+   assert.equal(removeGenerated(again),raw)
+   assert.equal(applyEdits(again,[{line:1,start:0,end:1,word:'駅',reading:'えき'}]),marked)
+   for(const [a,b] of [['>|','|<'],['>||','||<'],['>|js|','||<'],['~~~','~~~~']]){
+     const block=[a,marked,b].join(nl)
+     const protectedDoc=parseSource(block,'notation')
+     assert.deepEqual(protectedDoc.text,[])
+     assert.equal(removeGenerated(protectedDoc),block)
+   }
+ }
+ for(const s of ['[f:id:x:123:alt=秘密','[f:id:x:20260101000000p:alt=[秘密]]','[リンク](https://example.org)','`秘密`']){
+   const raw=s+station
+   const doc=parseSource(raw,'notation')
+   assert.deepEqual(doc.text,[])
+   assert.equal(removeGenerated(doc),raw)
+ }
+})
+
+test('除外した本文の行と安全な抜粋を示し、非表示部分や画像の情報は出さない',()=>{
+ const image='[f:id:sample:20260101000000j:plain:alt=画像の秘密]'
+ const raw=['# 最初の見出し','','[リンク](https://example.org)駅で待つ。',image,'<div hidden>','# 秘密','</div>','>|','# 秘密','|<','[f:id:x:123:alt=秘密','**雨**'+manual+station].join('\r\n')
+ const doc=parseSource(raw,'notation')
+ const list=doc.omissions
+ assert.equal(list[0].number,1)
+ assert.equal(list[0].sample,'最初の見出し')
+ assert.equal(list.find(x=>x.number===3).sample,'駅で待つ。')
+ assert.equal(list.filter(x=>x.number===12).length,1)
+ assert(list.some(x=>x.number===11&&!x.sample))
+ assert(!list.some(x=>[4,6,9].includes(x.number)))
+ assert.doesNotMatch(JSON.stringify(list),/秘密|澪|えき|example/)
+ assert.deepEqual(parseSource(image,'notation').omissions,[])
+})

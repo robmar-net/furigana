@@ -35,7 +35,44 @@ function step(id){
  el(id).querySelector('h1').focus({preventScroll:true})
  scrollTo(0,0)
 }
-function sourceInfo(){
+let skippedOnStart=[]
+function omittedLines(id,lines){
+ const box=el(id)
+ box.replaceChildren()
+ show(id,lines.length>0)
+ if(!lines.length)return
+ const list=document.createElement('ul'),more=document.createElement('button')
+ more.textContent=t('moreLines')
+ list.tabIndex=0
+ list.setAttribute('aria-label',t('skippedLines'))
+ box.append(t('skippedLines')+' ('+lines.length+')',list,more)
+ let index=0
+ function reveal(){
+   const first=list.childElementCount
+   for(const {number,sample} of lines.slice(index,index+12)){
+     const row=document.createElement('li')
+     row.textContent=t('lineNumber').replace('{n}',number)
+     if(sample){
+       const text=document.createElement('span')
+       text.lang='ja'
+       text.textContent=sample
+       row.append(' · ',text)
+     }
+     list.append(row)
+     index++
+   }
+   more.hidden=index===lines.length
+   if(first){
+     list.focus()
+     list.children[first].scrollIntoView({block:'nearest'})
+   }
+ }
+ more.onclick=reveal
+ reveal()
+}
+function sourceInfo(changed=true){
+ if(changed)skippedOnStart=[]
+ omittedLines('startSkipped',skippedOnStart)
  set('length',Array.from(value('source')).length.toLocaleString(language))
  set('modeHelp',t(value('mode')+'Help'))
 }
@@ -47,9 +84,10 @@ function localize(lang){
  for(const node of document.querySelectorAll('[data-ph]'))node.placeholder=t(node.dataset.ph)
  for(const node of document.querySelectorAll('[data-label]'))node.setAttribute('aria-label',t(node.dataset.label))
  set('progress',t(progress))
- sourceInfo()
+ sourceInfo(false)
  status(notice,issue)
  if(screen==='work'){
+   omittedLines('workSkipped',session.doc.omissions)
    info()
    inspect(selected,true)
    if(transfer)prepare()
@@ -203,7 +241,11 @@ function begin(action){
    const doc=parseSource(raw,value('mode'))
    if(action==='remove'){
      const output=removeGenerated(doc)
-     if(output===doc.raw)return status('noAuto',true)
+     if(output===doc.raw){
+       skippedOnStart=doc.omissions
+       omittedLines('startSkipped',skippedOnStart)
+       return status('noAuto',true)
+     }
      modal('removing','confirmRemove','remove',()=>{
        original=doc
        session=null
@@ -239,10 +281,11 @@ function openReview(doc,analysis){
  session=next
  resetAI()
  step('work')
+ omittedLines('workSkipped',doc.omissions)
  draw()
 }
 click('backSource',()=>step('start'))
-click('resume',()=>{sourceTicket++;step('work');draw()})
+click('resume',()=>{sourceTicket++;step('work');omittedLines('workSkipped',session.doc.omissions);draw()})
 function preview(){
  const box=el('preview')
  box.replaceChildren()
@@ -432,6 +475,7 @@ function destination(){
  set('resultLabel',t(mode==='passage'?'only':mode==='notation'?'outputNotation':'outputHtml'))
  set('destination',t(mode==='passage'?'passageHelp':mode==='notation'?'destNotation':'destHtml'))
  set('finalWarning',warnings(original))
+ omittedLines('doneSkipped',original.omissions)
 }
 function finish(output){
  resultText=output

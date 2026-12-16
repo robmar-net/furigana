@@ -36,6 +36,7 @@
     <option value="html" data-t="html"></option><option value="notation" data-t="notation"></option>
     <option value="passage" data-t="passage"></option></select></div><output id="length" for="source"></output></div>
    <p class="hint" id="modeHelp"></p>
+   <div id="startSkipped" class="inset omissions" hidden></div>
    <div class="actions"><button id="add" class="primary" data-t="add"></button><button id="edit" data-t="edit"></button><button id="remove" class="danger" data-t="remove"></button></div>
    <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button id="cancel" data-t="cancel"></button></div>
    <button id="resume" class="link" data-t="resume" hidden></button>
@@ -46,6 +47,7 @@
   <div class="row spread"><h1 data-t="reviewTitle" tabindex="-1"></h1><button id="original" class="link" data-t="original"></button></div>
   <p data-t="reviewInfo"></p>
   <p id="warnings" class="hint"></p>
+  <div id="workSkipped" class="inset omissions" hidden></div>
   <div class="layout">
    <section class="card">
     <div class="row spread"><h2 data-t="preview"></h2><button class="link" id="manual" data-t="manual"></button></div>
@@ -80,6 +82,7 @@
   <div class="card"><label for="result" id="resultLabel"></label>
    <textarea id="result" rows="10" readonly spellcheck="false" lang="ja"></textarea>
    <p id="finalWarning" class="hint"></p>
+   <div id="doneSkipped" class="inset omissions" hidden></div>
    <div class="row spread"><button id="backReview" data-t="backReview"></button><div class="row"><button id="saveResult" data-t="saveResult"></button><button id="copy" class="primary" data-t="copy"></button></div></div>
   </div>
   <div class="row spread"><button class="link" id="doneOriginal" data-t="original"></button><button class="link" id="again" data-t="again"></button></div>

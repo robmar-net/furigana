@@ -27,10 +27,14 @@ function blockEnd(line){
  }
 }
 
+// 一行で閉じ、属性の境界を判断できる写真だけを扱う。
+const photo=/\[f:id:[\w-]+:\d{14}[a-z]?(?::(?:image|plain|left|right|[wh]\d+|(?:alt|title)=[^:[\]\\\r\n]*))*\]/g
+
 // 例示した HTML が後続の本文に影響しないよう、改行と UTF-16 の位置だけを保つ。
 export function notationView(raw,ranges=[]){
- let end
- return raw.replace(/[^\r\n]+/g,(line,index)=>{
+ let end,number=1
+ return raw.replace(/[^\r\n]+|\r\n?|\n/g,(line,index)=>{
+   if(line[0]==='\r'||line[0]==='\n'){number++;return line}
    const inside=!!end
    if(!inside)end=blockEnd(line)
    if(inside||end){
@@ -38,9 +42,15 @@ export function notationView(raw,ranges=[]){
      ranges.push([index,index+line.length])
      return ' '.repeat(line.length)
    }
-   if(/^(?:\s{4}|\t)|[`#*_[\]{}|\\]|https?:|^[-+>!]|<(?!(?:\/?ruby|\/?rt)\b)/i.test(line))
-     ranges.push([index,index+line.length])
-   return line
+   const images=[]
+   const view=line.replace(photo,(value,offset)=>{
+     images.push([index+offset,index+offset+value.length])
+     return 'x'.repeat(value.length)
+   })
+   if(/^(?:\s{4}|\t)|[`#*_[\]{}|\\]|https?:|^[-+>!]|<(?!(?:\/?ruby|\/?rt)\b)/i.test(view))
+     ranges.push([index,index+line.length,number])
+   else for(const image of images)ranges.push(image)
+   return view
  })
 }
 
@@ -48,7 +58,7 @@ export function notationView(raw,ranges=[]){
 export function parseSource(raw,mode='html'){
  ensure(typeof raw==='string'&&['html','notation','passage'].includes(mode))
  if(new TextEncoder().encode(raw).length>4000000)throw Error('size')
- const lines=[],locked=[],protectedRanges=[]
+ const lines=[],locked=[],protectedRanges=[],omissions=[]
  let skipped=0,active=false
  const view=mode==='notation'?notationView(raw,protectedRanges):raw
  let next=0
@@ -60,23 +70,44 @@ export function parseSource(raw,mode='html'){
    if(line.locked)locked.push(lines.length)
    lines.push(line)
  }
+ function omitted(range){
+   const [start,end,number]=range
+   if(!number||omissions.at(-1)?.number===number)return
+   // 安全に切り分けられる見出しやリンクの後の本文だけを抜粋する。
+   const value=raw.slice(start,end)
+   const visible=value.match(/^(?:#{1,6}\s|[-+]\s|\[f:id:[^\[\]<>\\]+\]|\[[^[\]]*\]\(https?:\/\/[^\s()]+\))([^<>&`[\]{}|\\*]+)$/)?.[1]
+   const sample=visible?Array.from(visible.trim().slice(0,160)).slice(0,64).join(''):''
+   omissions.push({number,sample})
+ }
+ function addText(offset,end){
+   const chunk=raw.slice(offset,end)
+   for(const m of chunk.matchAll(/&(?:#(?:x[\da-f]+|\d+)|[a-z][\da-z]*);?|[^&\r\n]+|&/gi)){
+     const start=offset+m.index,text=m[0]
+     if(!text.trim())continue
+     if(text.startsWith('&')||/[<>\0]/.test(text)){skipped++;continue}
+     add({start,end:start+text.length,text})
+   }
+ }
  function visit(n){
    const loc=n.sourceCodeLocation
    if(n.nodeName==='#text'&&loc){
-     const chunk=raw.slice(loc.startOffset,loc.endOffset)
-     if(!chunk.trim())return
-     for(const m of chunk.matchAll(/&(?:#(?:x[\da-f]+|\d+)|[a-z][\da-z]*);?|[^&\r\n]+|&/gi)){
-       const start=loc.startOffset+m.index,text=m[0]
-       if(!text.trim())continue
-       if(text.startsWith('&')||overlapsNotation(start,start+text.length)||/[<>\0]/.test(text)){skipped++;continue}
-       add({start,end:start+text.length,text})
+     // 一つのテキストノードでも、写真の前後は別々の編集範囲にする。
+     let start=loc.startOffset
+     while(start<loc.endOffset&&overlapsNotation(start,loc.endOffset)){
+       const [a,b]=protectedRanges[next]
+       omitted(protectedRanges[next])
+       if(start<a)addText(start,a)
+       skipped++
+       start=b
      }
+     if(start<loc.endOffset)addText(start,loc.endOffset)
      return
    }
    if(n.tagName==='ruby'&&loc){
      const start=loc.startOffset,end=loc.endOffset
      // 除外範囲のルビは、親文字も校正依頼やプレビューに渡さない。
-     if(protectedNode(n)||overlapsNotation(start,end)){skipped++;return}
+     if(protectedNode(n)){skipped++;return}
+     if(overlapsNotation(start,end)){omitted(protectedRanges[next]);skipped++;return}
      const value=raw.slice(start,end)
      const match=value.match(/^<ruby class="furigana-auto">([\p{Script=Han}々ぁ-ゖァ-ヶー0-9０-９]+)<rt>([ぁ-ゖー]+)<\/rt><\/ruby>$/u)
      const owned=!!(match&&han.test(match[1])&&loc.endTag)
@@ -97,7 +128,7 @@ export function parseSource(raw,mode='html'){
    end=line.end
  }
  if(lines.reduce((sum,l)=>sum+l.text.length,0)>100000)throw Error('size')
- return {raw,mode,lines,text:lines.map(l=>l.text),locked,skipped,active:active||/\son[a-z]+\s*=|javascript\s*:/i.test(view)}
+ return {raw,mode,lines,text:lines.map(l=>l.text),locked,skipped,omissions,active:active||/\son[a-z]+\s*=|javascript\s*:/i.test(view)}
 }
 
 export function formatRuby(word,reading){

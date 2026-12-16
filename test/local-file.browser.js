@@ -124,7 +124,7 @@ for(const browserType of [chromium,webkit]){
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    }
    async function saveText(id){
-     const saved=page.waitForEvent('download')
+     const saved=page.waitForEvent('download',{timeout:35000})
      await click(id)
      return readFile(await (await saved).path(),'utf8')
    }
@@ -241,6 +241,40 @@ for(const browserType of [chromium,webkit]){
    await finish()
    assert((await result()).includes(block))
    await click('again')
+   const photo='[f:id:sample:20260101000000j:image:w300:right:alt=写真の秘密:title=]'
+   const originalPhoto=photo+'駅\r\n<ruby>澪<rt>みお</rt></ruby>\r\n# 飛ばした行'
+   for(const [action,input,expected] of [
+     ['add',originalPhoto,photo+stamp],['add',photo+stamp,photo+stamp],
+     ['edit',photo+stamp,photo+stamp.replace('えき','うまや')],['remove',photo+stamp,photo+'駅']
+   ]){
+     await el('file').setInputFiles({name:'image.md',mimeType:'text/markdown',buffer:Buffer.from(input)})
+     await page.waitForFunction(()=>document.querySelector('#mode').value==='notation')
+     await click(action)
+     if(action==='remove')await click('confirm')
+     else{
+       await el('preview').waitFor()
+       assert.doesNotMatch(await el('preview').innerText(),/秘密|f:id:/)
+       if(action==='edit'){
+         await el('preview').locator('button').first().click()
+         await el('reading').fill('うまや')
+         await click('save')
+       }
+       if(input===originalPhoto)assert.match(await el('workSkipped').innerText(),/飛ばした行/)
+       if(input===originalPhoto)for(const lang of ['ja','en']){
+         await click(lang)
+         await click('aiOpen')
+         await page.waitForFunction(prefix=>document.getElementById('request').value.startsWith(prefix),lang==='ja'?'ふりがなの校正':'Furigana review')
+         const txt=await saveText('download')
+         assert.match(txt,/駅/)
+         assert.doesNotMatch(txt,/写真の秘密|f:id:|飛ばした行/)
+       }
+       await finish()
+     }
+     if(input===originalPhoto)assert.equal(await saveText('saveResult'),originalPhoto.replace('駅',stamp))
+     else assert.equal(await result(),expected)
+     if(input===originalPhoto)assert.match(await el('doneSkipped').innerText(),/飛ばした行/)
+     await click('again')
+   }
    const protectedOnly='>|\r\n<html><pre>\r\n秘密\r\n'+stamp+'\r\n|<'
    for(const action of ['add','edit','remove']){
      const marked=action!=='add'

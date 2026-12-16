@@ -60,6 +60,7 @@ select{
 footer{margin-top:0}
 summary{font-weight:600;color:var(--green);line-height:2.75}
 .inset,#status{background:var(--pale);border-radius:.5rem;padding:1rem;margin:.7rem 0}
+.omissions ul{padding-inline-start:1.4rem;max-height:12rem;overflow:auto}
 #status{position:sticky;top:.5rem;z-index:2;color:#144a3b;box-shadow:0 1px 5px #21362715}
 #status.error,#modalError{color:#8d361a;background:#fff0e7}
 #modalError:empty{display:none}

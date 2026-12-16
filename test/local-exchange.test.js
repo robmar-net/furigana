@@ -132,3 +132,14 @@ test('結合案を断った後も、以前に維持した駅の読みを一括�
  s.batch()
  assert.equal(s.remaining,2)
 })
+
+test('画像の前後は依頼に含め、画像をまたぐ提案は拒む',async()=>{
+ const raw='雪[f:id:sample:20260101000000j:plain:alt=非公開:title=秘密]駅'
+ const s=new Session(parseSource(raw,'notation'),{spans:['雪','駅'].map((word,line)=>({word,line,start:0,end:1,reading:line?'えき':'ゆき'})),guards:[[1,2]],warnings:[]})
+ for(const lang of ['en','ja']){
+   const r=await request(s,lang)
+   assert.match(r.text,/雪[\s\S]*駅/)
+   assert.doesNotMatch(r.text,/非公開|秘密|f:id:/)
+   await assert.rejects(acceptReply(s,answer(r,[[1,2,'雪駅','ゆきのえき']])))
+ }
+})

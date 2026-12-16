@@ -39,6 +39,8 @@ export const messages={
  replace:['確認中の内容を置き換えますか？','Replace your current review?'],replaceInfo:['保存していない判断は失われます。必要なら先に元の本文を保存してください。','Unsaved decisions will be lost. Save the original first if needed.'],
  proceed:['置き換える','Replace'],removing:['自動ルビをすべて外す','Remove all generated readings'],
  confirmRemove:['確認できる自動ルビだけを外します。元のファイルは変わりません。','Only recognized generated ruby will be removed. The original file stays unchanged.'],
+ skippedLines:['記法のため変更しなかった行（原文をご確認ください）','Lines left unchanged due to markup. Check the original.'],
+ lineNumber:['第{n}行','Line {n}'],moreLines:['次の行を表示','Show more lines'],
  count:['未確認','Pending'],skipped:['保護・除外','Skipped or protected'],locked:['手動・判定不能のルビ','Manual or uncertain ruby'],active:['スクリプト等を含みます。元のコードを確認してください。','Active content was preserved. Inspect the original code before publishing.'],
  empty:['本文を入力してください。','Enter article text first.'],noText:['編集できる本文はありません。','There is no editable prose here.'],done:['コピーしました。','Copied.'],
  clipboard:['選択した文字を手動でコピーしてください。','Copy the selected text manually.'],

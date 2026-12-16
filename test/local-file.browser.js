@@ -116,12 +116,109 @@ for(const browserType of [chromium,webkit]){
    const correct=await result()
    for(const kana of ['にほんばし','い','おこな'])assert(correct.includes('<rt>'+kana+'</rt>'),kana)
    await click('again')
+   async function touchSize(id){
+     const box=await el(id).boundingBox()
+     assert(box&&box.width>=44&&box.height>=44,id+' '+JSON.stringify(box))
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   }
+   async function saveText(id){
+     const saved=page.waitForEvent('download')
+     await click(id)
+     return readFile(await (await saved).path(),'utf8')
+   }
+   async function upload(text){
+     await el('file').setInputFiles({name:'post.html',mimeType:'text/html',buffer:Buffer.from(text)})
+   }
+   // 本文の差し替え前に確認し、取り消した場合は編集形式も守る。
+   await put('下書き')
+   await el('mode').selectOption('notation')
+   await click('example')
+   await el('modal').waitFor()
+   await click('close')
+   await upload('別の本文')
+   await el('modal').waitFor()
+   await page.keyboard.press('Escape')
+   assert.equal(await el('source').inputValue(),'下書き')
+   assert.equal(await el('mode').inputValue(),'notation')
+   await click('example')
+   await click('confirm')
+   assert((await el('source').inputValue()).includes('春の海'))
+   for(const width of [390,1000]){
+     await page.setViewportSize({width,height:844})
+     await touchSize('mode')
+   }
+   // 辞書が一致しても、同じ表記の地名は出現箇所ごとに確認する。
    await page.setViewportSize({width:390,height:844})
+   await put('東京の日本橋。大阪の日本橋。')
+   await click('add')
+   await el('preview').waitFor()
+   await touchSize('queue')
+   assert.equal(await el('queue').locator('option').count(),2)
+   assert((await el('kind').innerText()).includes('にっぽんばし'))
+   await click('manual')
+   await touchSize('line')
+   await click('close')
+   await click('keep')
+   await el('reading').fill('にっぽんばし')
+   await click('save')
+   await finish()
+   assert.match(await result(),/日本橋<rt>にほんばし.*日本橋<rt>にっぽんばし/)
+   await click('again')
+   // コード中のルビは、原稿には残し、依頼ファイルとプレビューには含めない。
+   const block='~~~html\n<ruby>非公開見本<rt>みほん</rt></ruby>\n'+stamp+'\n~~~'
+   await put('春だ。\n'+block+'\n空だ。')
+   await el('mode').selectOption('notation')
+   await click('add')
+   await el('preview').waitFor()
+   assert.doesNotMatch(await el('preview').innerText(),/非公開見本|駅/)
+   for(const language of ['ja','en']){
+     await click(language)
+     await click('aiOpen')
+     const header=language==='ja'?'ふりがなの校正':'Furigana review'
+     await page.waitForFunction(prefix=>document.getElementById('request').value.startsWith(prefix),header)
+     const txt=await saveText('download')
+     assert.equal(txt,await el('request').inputValue())
+     assert.doesNotMatch(txt,/非公開見本|みほん|駅/)
+     assert.match(txt,/春/)
+   }
+   await finish()
+   assert((await result()).includes(block))
+   await click('again')
+   // OS で変換される前の文字列と、ダウンロードされた UTF-8 を照合する。
+   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}))
+   for(const endings of [['\n','\n'],['\r\n','\r\n'],['\r\n','\n'],['\r','\r\n']]){
+     const raw='<p>駅</p>'+endings[0]+'<p>かな</p>'+endings[1]
+     const marked=raw.replace('駅',stamp)
+     for(const action of ['edit','add','remove']){
+       const source=action==='remove'?marked:raw
+       const expected=action==='add'?marked:raw
+       await upload(source)
+       await page.waitForFunction(()=>!!document.querySelector('#source').value)
+       await click(action)
+       if(action==='remove')await click('confirm')
+       else{await el('preview').waitFor();await finish()}
+       await page.evaluate(()=>window.copied=null)
+       await click('copy')
+       assert.equal(await page.evaluate(()=>window.copied),expected)
+       assert.equal(await saveText('saveResult'),expected)
+       await click('doneOriginal')
+       assert.equal(await saveText('saveOriginal'),source)
+       await click('close')
+       await click('again')
+     }
+   }
+   await put('段落を挿入する前の本文')
    await click('openUrl')
    await el('url').fill('https://example.hatenablog.com/entry/test')
    await page.route('https://example.hatenablog.com/**',r=>r.fulfill({contentType:'text/html;charset=utf-8',headers:{'Access-Control-Allow-Origin':'*'},body:'<body class="page-entry"><article class="entry"><div class="entry-content"><p>青い海</p></div></article>'}))
    await click('fetch')
+   await el('insert').waitFor()
+   await touchSize('passages')
    await click('insert')
+   await click('close')
+   assert.equal(await el('source').inputValue(),'段落を挿入する前の本文')
+   await click('insert')
+   await click('confirm')
    assert.equal(await el('source').inputValue(),'青い海')
    assert.equal(await el('mode').inputValue(),'passage')
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))

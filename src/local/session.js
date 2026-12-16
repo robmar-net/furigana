@@ -6,11 +6,14 @@ const overlap=(a,b)=>a.line===b.line&&a.start<b.end&&a.end>b.start
 const inside=(a,b)=>a.line===b.line&&a.start>=b.start&&a.end<=b.end
 const sort=(a,b)=>a.line-b.line||a.start-b.start
 const bare=r=>r.reading==='?'||r.reading==='-'?null:r.reading
+
+// 旧版の承認データは変えず、辞書が一致しても場所で読みが変わる語を確認する。
+const wordRisks=new Map([['日本橋','nihonbashi']])
 export class Session{
  constructor(doc,analysis){
    this.doc=doc
    this.job={...analysis,text:doc.text,locked:doc.locked}
-   this.items=review(this.job,[])
+   this.items=review(this.job,[],undefined,wordRisks)
    this.version=0
    this.ranges=analysis.spans.map(r=>({...r,reading:bare(r),digits:r.reading==='-'}))
    doc.lines.forEach((l,line)=>{

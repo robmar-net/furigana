@@ -25,6 +25,7 @@ export const messages={
  replyHint:['回答の JSON','JSON from the chat'],openReply:['回答を開く','Open reply'],apply:['提案を確認','Review proposals'],
  back:['本文に戻る','Back to source'],next:['結果を見る','View result'],backReview:['確認に戻る','Back to review'],
  outputTitle:['記事に戻す','Ready for your editor'],only:['選んだ段落のみ','Selected passage only'],
+ saveResult:['結果を TXT で保存','Download result as TXT'],
  copy:['HTML をコピー','Copy HTML'],again:['別の本文を開く','Start another article'],
  outputHtml:['記事本文の HTML','Article HTML'],outputNotation:['編集用の本文','Edited source'],
  destHtml:['元と同じ HTML 編集画面に貼り付け、プレビューを確認してから保存してください。','Paste in the original HTML editor (HTML編集 in visual mode). Preview before saving.'],
@@ -34,6 +35,7 @@ export const messages={
  copySnippet:['フッタ用コードをコピー','Copy footer code'],credits:['ライセンスと謝辞','Credits and licenses'],
  close:['閉じる','Close'],saveOriginal:['元の本文を保存','Download original'],line:['本文の行','Text segment'],range:['読みを付ける部分を選択','Select the exact text to annotate'],
  manualHelp:['下の本文から対象を選択し、送り仮名を含む読みを入れてください。既存の語は語全体を選びます。','Highlight a word in the text below. Include complete words and any kana endings in the reading.'],
+ replaceSource:['本文を置き換えますか？','Replace the current text?'],replaceSourceInfo:['入力欄の内容は失われます。残す場合は閉じて、先に別の場所にコピーしてください。','This will discard the text in the source field. To keep it, close this dialog and copy it first.'],
  replace:['確認中の内容を置き換えますか？','Replace your current review?'],replaceInfo:['保存していない判断は失われます。必要なら先に元の本文を保存してください。','Unsaved decisions will be lost. Save the original first if needed.'],
  proceed:['置き換える','Replace'],removing:['自動ルビをすべて外す','Remove all generated readings'],
  confirmRemove:['確認できる自動ルビだけを外します。元のファイルは変わりません。','Only recognized generated ruby will be removed. The original file stays unchanged.'],
@@ -49,6 +51,7 @@ export const messages={
  outstanding:['先に現在の AI 提案を確認してください。','Resolve the current AI suggestions first.'],
  ipadic:['辞書を準備中 · IPADIC','Opening IPADIC'],unidic:['照合用の辞書を準備中 · UniDic','Opening UniDic'],analyzing:['読みを照合中','Comparing readings'],
  aiLabel:['AI 提案','AI proposal'],warning:['解析に失敗した行です。原文を確認してください。','Analysis was incomplete. Check this line.'],
+ nihonbashi:['地名の読みを確認してください。東京は「にほんばし」、大阪は「にっぽんばし」です。','Check the place name. Tokyo uses にほんばし and Osaka uses にっぽんばし.'],
  unknown:['読みが不明です','Unknown reading'],number:['数・助数詞','Number or counter'],context:['手動ルビの前後','Near protected ruby'],unconfirmed:['辞書の照合が必要です','Dictionaries could not confirm this reading'],omission:['省略の提案','Suggested omission'],
  current:['選んだ語','Selected word'],omitLabel:['読みなし','No reading'],noAuto:['対象の自動ルビはありません。','No recognized generated ruby found.'],
  downloadHelp:['元の編集形式で保存されます。','This is the original captured source.'],changed:['判断が変わりました。AI の依頼を作り直してください。','Your decisions changed. Prepare a new request to use AI.']

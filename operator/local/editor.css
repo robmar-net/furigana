@@ -14,7 +14,7 @@ header{border-bottom:1px solid var(--line)}
 button,input,textarea,select{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #acbdb5;background:white;border-radius:.48rem;padding:.58rem .85rem}
 button,select,summary{cursor:pointer;min-height:44px}
 button{color:var(--green);font-size:.93rem;font-weight:600;line-height:1.45;min-width:44px;transition:background .12s}
-button:hover,select:hover{background:var(--pale)}
+button:hover,select:hover{background-color:var(--pale)}
 .language button,.link{background:none;border-color:transparent;padding-inline:.65rem}
 .link{text-decoration:underline;text-underline-offset:.25em}
 .language button[aria-pressed=true],.primary{color:white;background:var(--green);border-color:var(--green)}
@@ -40,7 +40,13 @@ p{color:var(--muted);font-size:.93rem;margin:.5rem 0}
 label{font-weight:650;font-size:.95rem}
 textarea{display:block;width:100%;margin:.7rem 0;resize:vertical;line-height:1.8;background:#fbfcfa;padding:1rem;tab-size:2}
 textarea::placeholder{color:#60746c}
-select{font-size:.9rem}
+/* WebKit の標準メニューでも操作領域を確保する。 */
+select{
+ appearance:none;font-size:.9rem;min-height:max(44px,3.2em);padding-right:2.4rem;
+ background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+ background-position:right 1.1rem center,right .8rem center;background-size:.32rem .32rem;background-repeat:no-repeat
+}
+@media(forced-colors:active){select{appearance:auto;background-image:none}}
 #length,.hint,.note,footer,.minor{font-size:.86rem;color:var(--muted)}
 .tools{gap:.35rem}
 .minor{color:var(--green)}

@@ -10,6 +10,8 @@ const show=(id,on=true)=>{el(id).hidden=!on}
 const value=id=>el(id).value
 const set=(id,text)=>{el(id).textContent=text}
 const click=(id,fn)=>{el(id).onclick=fn}
+// textarea は改行を LF に変換するため、出力の原文を別に保つ。
+let resultText=''
 let language='ja',screen='start',session,selected,original,workingFile,engine,transfer
 let ticket=0,sourceTicket=0,ask=0,notice='',issue=false,progress='ipadic'
 const t=key=>messages[key]?.[language==='ja'?0:1]??key
@@ -62,8 +64,8 @@ function download(text,name,type='text/plain'){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-async function copy(id){
- try{await navigator.clipboard.writeText(value(id));status('done')}
+async function copy(id,text=value(id)){
+ try{await navigator.clipboard.writeText(text);status('done')}
  catch{el(id).focus();el(id).select();status('clipboard')}
 }
 function modal(title,info,action,run){
@@ -95,6 +97,13 @@ click('credits',()=>{
 })
 el('snippet').value='<script>\n'+el('footerScript').textContent+'\n</script>'
 click('copySnippet',()=>copy('snippet'))
+function sourceText(){return workingFile??value('source')}
+function offerSource(text,mode){
+ const current=sourceText()
+ if(current&&(current!==text||value('mode')!==mode)){
+   modal('replaceSource','replaceSourceInfo','proceed',()=>place(text,mode))
+ }else place(text,mode)
+}
 function place(text,mode){
  workingFile=text
  el('source').value=text
@@ -105,8 +114,8 @@ function place(text,mode){
  sourceInfo()
 }
 el('source').oninput=()=>{workingFile=null;sourceTicket++;sourceInfo()}
-el('mode').onchange=sourceInfo
-click('example',()=>{sourceTicket++;place('<p>春の海を見に、駅から歩いた。</p>\n<p>四月八日、<ruby>澪<rt>みお</rt></ruby>は東京の日本橋を渡った。</p>','html')})
+el('mode').onchange=()=>{sourceTicket++;sourceInfo()}
+click('example',()=>{sourceTicket++;offerSource('<p>春の海を見に、駅から歩いた。</p>\n<p>四月八日、<ruby>澪<rt>みお</rt></ruby>は東京の日本橋を渡った。</p>','html')})
 click('openUrl',()=>show('urlPanel',el('urlPanel').hidden))
 click('openFile',()=>el('file').click())
 function pick(list){
@@ -124,7 +133,7 @@ click('fetch',async()=>{
    if(id===sourceTicket)pick(list)
  }catch{if(id===sourceTicket)status('page',true)}
 })
-click('insert',()=>{sourceTicket++;place(value('passages'),'passage')})
+click('insert',()=>{sourceTicket++;offerSource(value('passages'),'passage')})
 el('file').onchange=async()=>{
  const id=++sourceTicket,file=el('file').files[0]
  if(!file)return
@@ -133,7 +142,7 @@ el('file').onchange=async()=>{
    const text=await sourceFile(file)
    if(id!==sourceTicket)return
    if(pageSource(text))pick(passages(text))
-   else place(text,/\.md$/i.test(file.name)?'notation':'html')
+   else offerSource(text,/\.md$/i.test(file.name)?'notation':'html')
  }catch(e){if(id===sourceTicket)status(e.message==='size'?'size':'badSource',true)}
 }
 function pageSource(text){return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(text)}
@@ -181,7 +190,7 @@ click('cancel',()=>{
  status()
 })
 function begin(action){
- const raw=workingFile??value('source')
+ const raw=sourceText()
  if(!raw.trim())return status('empty',true)
  sourceTicket++
  status()
@@ -229,7 +238,7 @@ function openReview(doc,analysis){
  draw()
 }
 click('backSource',()=>step('start'))
-click('resume',()=>{step('work');draw()})
+click('resume',()=>{sourceTicket++;step('work');draw()})
 function preview(){
  const box=el('preview')
  box.replaceChildren()
@@ -399,6 +408,7 @@ function destination(){
  set('finalWarning',warnings(original))
 }
 function finish(output){
+ resultText=output
  el('result').value=output
  destination()
  step('done')
@@ -406,9 +416,12 @@ function finish(output){
 click('next',()=>{
  try{finish(session.output())}catch{status('invalid',true)}
 })
-click('copy',()=>copy('result'))
+click('copy',()=>copy('result',resultText))
+click('saveResult',()=>download(resultText,'furigana.txt'))
 click('backReview',()=>step(session?'work':'start'))
-click('again',()=>{
+function newArticle(){
+ sourceTicket++
+ resultText=''
  session=null
  original=null
  resetAI()
@@ -418,6 +431,10 @@ click('again',()=>{
  el('preview').replaceChildren()
  el('clean').value=''
  step('start')
+}
+click('again',()=>{
+ if(sourceText()&&sourceText()!==original.raw)modal('replaceSource','replaceSourceInfo','proceed',newArticle)
+ else newArticle()
 })
 localize('ja')
 step('start')

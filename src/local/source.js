@@ -32,9 +32,9 @@ export function parseSource(raw,mode='html'){
    }
  }
  let next=0
- function protectedLine(at){
-   while(next<protectedRanges.length&&protectedRanges[next][1]<=at)next++
-   return next<protectedRanges.length&&protectedRanges[next][0]<=at
+ function overlapsNotation(start,end){
+   while(next<protectedRanges.length&&protectedRanges[next][1]<=start)next++
+   return next<protectedRanges.length&&protectedRanges[next][0]<end
  }
  function add(line){
    if(line.locked)locked.push(lines.length)
@@ -48,17 +48,18 @@ export function parseSource(raw,mode='html'){
      for(const m of chunk.matchAll(/&(?:#(?:x[\da-f]+|\d+)|[a-z][\da-z]*);?|[^&\r\n]+|&/gi)){
        const start=loc.startOffset+m.index,text=m[0]
        if(!text.trim())continue
-       if(text.startsWith('&')||protectedLine(start)||/[<>\0]/.test(text)){skipped++;continue}
+       if(text.startsWith('&')||overlapsNotation(start,start+text.length)||/[<>\0]/.test(text)){skipped++;continue}
        add({start,end:start+text.length,text})
      }
      return
    }
    if(n.tagName==='ruby'&&loc){
-     if(protectedNode(n)){skipped++;return}
      const start=loc.startOffset,end=loc.endOffset
+     // 除外範囲のルビは、親文字も校正依頼やプレビューに渡さない。
+     if(protectedNode(n)||overlapsNotation(start,end)){skipped++;return}
      const value=raw.slice(start,end)
      const match=value.match(/^<ruby class="furigana-auto">([\p{Script=Han}々ぁ-ゖァ-ヶー0-9０-９]+)<rt>([ぁ-ゖー]+)<\/rt><\/ruby>$/u)
-     const owned=!!(match&&han.test(match[1])&&loc.endTag&&!protectedNode(n)&&!protectedLine(start))
+     const owned=!!(match&&han.test(match[1])&&loc.endTag)
      add({start,end,text:owned?match[1]:baseText(n),locked:true,owned,reading:owned?match[2]:null})
      return
    }

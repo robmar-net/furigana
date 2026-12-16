@@ -21,6 +21,18 @@ test('不明な所有者や壊れたタグは保護し、同じ語の一か所�
  const doc=parseSource(station+station)
  assert.equal(applyEdits(doc,[{line:1,start:0,end:1,word:'駅',reading:null}]),station+'駅')
 })
+test('記法で除外した行のルビは文脈にも入れず、境界をまたぐ場合も保護する',()=>{
+ for(const [open,close] of [['~~~html','~~~'],['```html','```'],['>||','||<']]){
+   const raw=['本文',open,manual,station,close,'続き',manual].join('\r\n')
+   const doc=parseSource(raw,'notation')
+   assert.deepEqual(doc.text,['本文','続き','澪'])
+   assert.deepEqual(doc.locked,[2])
+   assert.equal(removeGenerated(doc),raw)
+ }
+ for(const source of ['`'+station+'`','<ruby>例\n~~~\n秘密\n~~~\n<rt>れい</rt></ruby>']){
+   assert.deepEqual(parseSource(source,'notation').text,[])
+ }
+})
 test('コード、非表示、埋め込み、記法を保護し、送り仮名を外に出す',()=>{
  const doc=parseSource('<code>秘密</code><script>秘密</script><div hidden>秘密</div><iframe>秘密</iframe><span style="display:none">秘密</span><p>行った</p>')
  assert.deepEqual(doc.text,['行った'])

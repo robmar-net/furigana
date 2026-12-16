@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {review} from '../src/review.js'
 import {Session} from '../src/local/session.js'
 import {parseSource,removeGenerated} from '../src/local/source.js'
 test('同じ語の一方を直し、再度追加しても変更せず全解除できる',()=>{
  const raw='日本橋。日本橋。'
  const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[]})
+ // 旧版の確認件数を変えず、単一ファイル版では地名ごとに確認する。
+ assert.equal(review(s.job,[]).length,0)
+ assert.equal(s.remaining,2)
+ s.proposals(s.snapshot().job,[])
+ assert.equal(s.remaining,2)
+ s.choose(s.items[0],'keep')
+ assert.throws(()=>s.output())
  s.edit(s.ranges[1],'にっぽんばし')
  assert(s.output().includes('にほんばし'))
  assert(s.output().includes('にっぽんばし'))

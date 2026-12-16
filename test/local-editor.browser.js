@@ -91,9 +91,35 @@ try{
  await click('backSource')
  await el('file').setInputFiles({name:'bad.html',mimeType:'text/html',buffer:Buffer.from([255])})
  await el('status').waitFor()
+ await el('source').fill('途中の修正')
+ await click('example')
+ await el('modal').waitFor()
+ await click('close')
+ assert.equal(await el('source').inputValue(),'途中の修正')
+ // 読み込み中の追記を遅れて届いたファイルで上書きしない。
+ await page.evaluate(()=>{
+   const read=File.prototype.arrayBuffer
+   File.prototype.arrayBuffer=async function(){
+     File.prototype.arrayBuffer=read
+     const bytes=await read.call(this)
+     await new Promise(resolve=>window.releaseFile=resolve)
+     return bytes
+   }
+ })
+ await el('file').setInputFiles({name:'slow.html',mimeType:'text/html',buffer:Buffer.from('古い本文')})
+ await page.waitForFunction(()=>!!window.releaseFile)
+ await el('source').fill('新しい追記')
+ await page.evaluate(()=>window.releaseFile())
+ assert(await el('modal').isHidden())
  await click('resume')
+ assert(await el('modal').isHidden())
  assert((await el('preview').innerText()).includes('澪'))
+ await click('next')
+ await click('again')
+ await click('close')
+ await click('backReview')
  await click('backSource')
+ assert.equal(await el('source').inputValue(),'新しい追記')
  await page.setViewportSize({width:390,height:844})
  await page.screenshot({path:join(dir,'mobile.png'),fullPage:true})
  await el('source').fill('駅')
@@ -105,6 +131,17 @@ try{
  await click('confirm')
  await click('next')
  assert.equal(await el('result').inputValue(),generated)
+ await click('again')
+ const raw='<p>駅</p>\r\n'
+ await el('file').setInputFiles({name:'post.html',mimeType:'text/html',buffer:Buffer.from(raw)})
+ await page.waitForFunction(()=>!!document.querySelector('#source').value)
+ await click('edit')
+ await click('next')
+ await click('copy')
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'result')
+ const saved=page.waitForEvent('download')
+ await click('saveResult')
+ assert.equal(await readFile(await (await saved).path(),'utf8'),raw)
  await page.goto(pathToFileURL(resolve('preview/index.html')).href)
  assert((await page.locator('main').innerText()).length>80)
  assert.deepEqual(errors,[])

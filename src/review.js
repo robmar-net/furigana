@@ -5,7 +5,7 @@ const number=/^[0-9０-９〇零一二三四五六七八九十百千万億兆]+(
 const validReading=(k,size,tail)=>typeof k==='string'&&kana.test(k)&&k.length<=Math.max(10,8*size)&&k.length>tail.length&&k.endsWith(tail)
 
 // AI の提案と、返信の有無にかかわらず確認が必要な箇所を分けて組み立てる。
-export function review(job,rows,choices){
+export function review(job,rows,choices,wordRisks){
  const {spans,warnings}=job
  check(Array.isArray(rows)&&rows.length<=spans.length)
  const text=job.text.map(s=>Array.from(s)),locked=new Set(job.locked)
@@ -15,6 +15,7 @@ export function review(job,rows,choices){
  const risks=spans.map((t,i)=>{
    if(t.reading==='?')return 'unknown'
    if(number.test(t.word)||(i&&adjacent(i-1)&&number.test(spans[i-1].word)))return 'number'
+   if(wordRisks?.has(t.word))return wordRisks.get(t.word)
    if(!guarded[i])return 'unconfirmed'
    if(locked.has(t.line-1)&&spans[i-1]?.line!==t.line)return 'context'
  })

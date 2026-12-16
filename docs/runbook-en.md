@@ -4,9 +4,17 @@
 
 ## The single file
 
-[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en)
+**[Open online](https://robmar-net.github.io/furigana/)** · **[Download furigana.html](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (about 89 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
 
-Open **`furigana.html`** in a browser and choose **English**. Keep the file on your computer. Everything needed for dictionary analysis is inside it. You can try **Try a sample** with the network disconnected. Closing the tab ends the session.
+[Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en)
+
+**For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. The online version can change between visits without notice. Only the downloaded file can be opened offline.
+
+Choose **English → Try a sample** to explore without a draft. Both dictionaries are included. Closing the tab ends the session.
+
+### Check the download
+
+Save `furigana.html` and `SHA256SUMS` from the same release in one folder. In that folder run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Look for `furigana.html: OK`. On Windows run `(Get-FileHash .\furigana.html -Algorithm SHA256).Hash` in PowerShell and compare all 64 digits with the first field of `SHA256SUMS`, ignoring case. If the check fails, leave the file closed and download both files from the same release again.
 
 **Before sharing with AI** — An older request TXT may include text between Hatena’s `>|` and `|<` markers. Reopen the original in v0.1.1 or later, select the notation format and create a fresh request. Check it before sharing.
 
@@ -27,6 +35,8 @@ See [Hatena’s editor tabs](https://help.hatenablog.com/entry/editor/textarea) 
 
 **Public URL** makes one deliberate public request with no login. Select a simple paragraph and replace only that passage. A saved public page works similarly. When blocked or ambiguous, paste editor source. For long articles use shorter passages if the input exceeds 4 MB or 100,000 characters of selected text.
 
+In the first Pages test (v0.2.1, 16 December 2026), **Public URL** offered 20 plain paragraphs from [this public Hatena post](https://robmar.hatenablog.com/entry/2026/12/04/124330). The blog allowed the cross-origin request. If another blog blocks it or you need the full post, paste the original editing source.
+
 ### Optional chat review
 
 1. Choose **Prepare request**. In Markdown or Hatena notation, the request excludes ruby inside skipped code blocks. Review the exact shared text and confirm you may send it. Select **Download TXT** and **Copy prompt**. Attach that one file and paste the short prompt in your preferred web chat. The file asks for questions only about uncertain meanings.
@@ -45,7 +55,27 @@ Paste a passage into the site’s HTML source editor. Save a draft and verify th
 
 ### Maintainer build
 
-In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`. The author receives only `out/furigana.html`. Check the notices, digest and actual offline behavior before distribution. The repository excludes the generated bundle. Run `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Run `node test/local-engine.browser.js`, `node test/local-editor.browser.js`, `node test/local-toggle.browser.js` and `node test/local-file.browser.js` for the separate local checks. The browser scripts use Chrome and Playwright WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` for compatible installed executables.
+In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`. After verification, the only file needed to run the editor is `out/furigana.html`. Check the notices, digest and actual offline behavior before distribution. The repository excludes the generated bundle. Run `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Run `node test/local-engine.browser.js`, `node test/local-editor.browser.js`, `node test/local-toggle.browser.js` and `node test/local-file.browser.js` for the separate local checks. The browser scripts use Chrome and Playwright WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` for compatible installed executables.
+
+### Required for every release · publish and verify Pages
+
+1. Set the same numeric version in `package.json` and the lockfile. Build from the tested commit. In `out/` run `shasum -a 256 -c SHA256SUMS`. Open the file offline and check the version under **Furigana** against the planned tag (`vX.Y.Z`).
+2. In [Releases](https://github.com/robmar-net/furigana/releases), draft the tag at that commit. Attach **both** `out/furigana.html` and `out/SHA256SUMS` before publishing. Do not commit generated files. Publish from GitHub or with your own authenticated GitHub CLI. A tag push alone does not publish the site.
+3. Wait for [Publish editor to Pages](https://github.com/robmar-net/furigana/actions/workflows/pages.yml) to finish. Under **Settings → Pages**, keep **GitHub Actions** as the source. The `github-pages` environment allows `main` and release tags (`v*.*.*`). The [workflow](../.github/workflows/pages.yml) checks the tag, HTML version, release asset digest and checksum, then deploys only that file as `index.html`. It checks the public bytes after deployment. A failed post-deployment check requires investigation even if the site is already live.
+4. Open [Pages](https://robmar-net.github.io/furigana/) in a fresh tab. Check the version and run the commands below in a new directory, substituting the published tag. Both files must match the release checksum and `cmp` must succeed. Try the sample, paste source, check **Public URL** and copy the result on desktop and phone. Document any browser restrictions. The release check is complete only after verification.
+
+```sh
+tag=v0.2.1
+gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+curl -fsSL https://robmar-net.github.io/furigana/ -o pages.html
+shasum -a 256 pages.html
+cmp furigana.html pages.html
+```
+
+**Rollback** — In the same workflow choose **Run workflow**, select `main` and enter the previous published tag in `tag`. Repeat step 4 with that tag. This changes Pages only. Download links still follow the latest release. For the first rollback only, `v0.2.0` predates the version label and manifest. Manual deployment checks its pinned SHA-256 against GitHub and the downloaded bytes. Compare the live file with that release and its published digest.
+
+Pages shares an origin with other projects under `robmar-net.github.io`. The editor does not persist drafts. Revisit origin isolation before adding browser storage. Keep the legacy reader off this site.
 
 ## Hosted edition · legacy
 

@@ -4,9 +4,17 @@
 
 ## 単一ファイル版
 
-[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html) · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログ](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja)
+**[オンラインで試す](https://robmar-net.github.io/furigana/)** · **[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (約 89 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
 
-**`furigana.html`** をブラウザーで開きます。辞書が二つ入っています。「例文を試す」はオフラインでも使えます。タブを閉じると作業中の内容は消えます。
+[画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログ](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja)
+
+**未公開の原稿や機密情報を扱うときは、ダウンロードしたファイルの SHA-256 を確認してから開いてください。** 公開済みの文章や例文なら、オンラインで試せます。どちらも本文はブラウザー内で処理します。GitHub に伝わるのはページへのアクセスだけで、貼り付けた本文は送られません。オンライン版は次に開くまでに予告なく変わることがあります。オフラインで開けるのは保存したファイルだけです。
+
+「例文を試す」を押せば、手元の原稿を使わずに試せます。辞書は二つとも内蔵しています。タブを閉じると作業中の内容は消えます。
+
+### 保存したファイルを確認する
+
+同じリリースの `furigana.html` と `SHA256SUMS` を同じフォルダーに保存します。macOS ではそのフォルダーで `shasum -a 256 -c SHA256SUMS`、Linux では `sha256sum -c SHA256SUMS` を実行し、`furigana.html: OK` を確認してください。Windows では PowerShell で `(Get-FileHash .\furigana.html -Algorithm SHA256).Hash` を実行し、`SHA256SUMS` の先頭の 64 桁と照合します。大文字と小文字は区別しません。一致しない場合は開かず、同じ版の両ファイルを取り直してください。
 
 **AI に渡す前に**　旧版では、はてな記法の `>|` と `|<` で囲んだ内容が依頼用 TXT に含まれることがあります。旧版で作った依頼は共有せず、v0.1.1 以降で原文を開き、記法を選んで作り直してください。
 
@@ -27,6 +35,8 @@
 
 **公開 URL** では、指定した公開記事だけをログインせずに取得します。通常の段落を一つ選び、元の段落だけを差し替えます。保存した公開ページも同様です。取得できない場合や本文を特定できない場合は編集画面から貼り付けてください。4 MB または対象本文 10 万文字を超えるときは、範囲を分けてください。
 
+Pages での初回テスト（2026 年 12 月 16 日、v0.2.1）では、「公開 URL」で[はてなブログの公開記事](https://robmar.hatenablog.com/entry/2026/12/04/124330)から、文字だけの段落を 20 件取得できました。このブログは別のオリジンからの取得を許可していました。取得できない場合や全文を扱う場合は、元の編集画面から本文を貼り付けてください。
+
 ### AI に相談する場合
 
 1. 「依頼を準備」を押します。Markdown・はてな記法で除外したコード内のルビは、依頼ファイルに含めません。共有する内容と送信してよいかを確認します。「依頼 TXT を保存」「依頼文をコピー」の順に操作し、普段のチャットにファイルを一つ添付して依頼文を貼り付けます。判断が必要な箇所だけ質問するよう指示が入っています。
@@ -45,7 +55,27 @@ HTML を編集できる画面で、まず一段落を下書きに貼り付けま
 
 ### ファイルを作る方へ
 
-新しい作業用コピーで `npm ci`、`npm run setup`、`node src/local/build.js` を実行します。利用者に必要なのは `out/furigana.html` 一つです。配布前に権利表記、ハッシュ、オフライン動作を確認してください。生成ファイルは Git の対象外です。検証には `npm test`、`npm run test:corpus`、`npm run test:browser`、`npm run test:clean` を使います。単一ファイル版の個別テストは `node test/local-engine.browser.js`、`node test/local-editor.browser.js`、`node test/local-toggle.browser.js`、`node test/local-file.browser.js` です。Chrome と Playwright WebKit を使います。必要に応じて `CHROMIUM_EXECUTABLE`、`WEBKIT_EXECUTABLE` で互換性のある実行ファイルを指定できます。
+新しい作業用コピーで `npm ci`、`npm run setup`、`node src/local/build.js` を実行します。確認後にエディターの起動に必要なのは `out/furigana.html` 一つです。配布前に権利表記、ハッシュ、オフライン動作を確認してください。生成ファイルは Git の対象外です。検証には `npm test`、`npm run test:corpus`、`npm run test:browser`、`npm run test:clean` を使います。単一ファイル版の個別テストは `node test/local-engine.browser.js`、`node test/local-editor.browser.js`、`node test/local-toggle.browser.js`、`node test/local-file.browser.js` です。Chrome と Playwright WebKit を使います。必要に応じて `CHROMIUM_EXECUTABLE`、`WEBKIT_EXECUTABLE` で互換性のある実行ファイルを指定できます。
+
+### リリースごとに必須の作業 · Pages への公開と確認
+
+1. `package.json` とロックファイルの版番号をそろえ、テスト済みのコミットからビルドします。`out/` で `shasum -a 256 -c SHA256SUMS` を実行します。オフラインで HTML を開き、左上の「Furigana」の下にある版番号と公開予定のタグ（`vX.Y.Z`）を照合します。
+2. [Releases](https://github.com/robmar-net/furigana/releases) で、そのコミットを指定してリリースの下書きを作ります。公開前に **`out/furigana.html` と `out/SHA256SUMS` の両方**を添付します。生成物は Git に登録しません。GitHub の画面か、自分のアカウントで認証した GitHub CLI から公開します。タグをプッシュするだけではサイトは更新されません。
+3. [Publish editor to Pages](https://github.com/robmar-net/furigana/actions/workflows/pages.yml) の完了を確認します。**Settings → Pages** の公開元は **GitHub Actions** のままにします。`github-pages` 環境では `main` とリリースタグ（`v*.*.*`）からの公開を許可します。[ワークフロー](../.github/workflows/pages.yml) はタグ、HTML の版番号、配布ファイルのハッシュ値と検証ファイルを照合し、HTML だけを `index.html` として公開します。公開後のファイルも照合します。この最後の検証で失敗した場合、すでにサイトが更新されている可能性があるため、必ず原因を調べます。
+4. 新しいタブで [Pages](https://robmar-net.github.io/furigana/) を開き、版番号を照合します。空のフォルダーで次の例のタグを差し替えて実行します。両方の SHA-256 が配布時の値に一致し、`cmp` が成功することを確かめます。パソコンとスマートフォンで例文、原稿の貼り付け、「公開 URL」、結果のコピーを試し、ブラウザーの制約を記録して確認を終えます。
+
+```sh
+tag=v0.2.1
+gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+curl -fsSL https://robmar-net.github.io/furigana/ -o pages.html
+shasum -a 256 pages.html
+cmp furigana.html pages.html
+```
+
+**前の版に戻すには**、同じワークフローで **Run workflow** を選び、`main` を指定して `tag` に前の公開済みタグを入力します。そのタグで手順 4 を繰り返します。変わるのは Pages だけです。ダウンロード先は最新リリースのままです。初回の切り戻し先 `v0.2.0` には版表示と検証ファイルがありません。手動実行時は固定した SHA-256 と GitHub の値、取得したファイルを照合します。公開後は当時の配布ファイルと公表済みのハッシュ値で確認してください。
+
+`robmar-net.github.io` のほかのサイトとオリジンを共有します。原稿はブラウザーに永続保存しません。保存機能を追加する前にオリジンの分離を再検討してください。従来の読者用ファイルはここでは配信しません。
 
 ## ホスティング版 · legacy
 

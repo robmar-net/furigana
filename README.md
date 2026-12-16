@@ -4,9 +4,13 @@
 
 [English](README.en.md) · [MIT ライセンス](LICENSE)
 
-**[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html)**（約 89 MB） · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/tag/v0.2.0)
+**[オンラインで試す](https://robmar-net.github.io/furigana/)** · **[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (約 89 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
 
-**`furigana.html` をダブルクリックして開きます。** 辞書を二つ内蔵した、日本語・英語対応のツールです。オフラインで使えます。記事を書く方にターミナル、アカウント、API キー、サーバーは不要です。
+[画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/latest)
+
+**未公開の原稿や機密情報を扱うときは、ダウンロードしたファイルの SHA-256 を確認してから開いてください。** 公開済みの文章や例文なら、オンラインで試せます。どちらも本文はブラウザー内で処理します。GitHub に伝わるのはページへのアクセスだけで、貼り付けた本文は送られません。オンライン版は次に開くまでに予告なく変わることがあります。オフラインで開けるのは保存したファイルだけです。
+
+**「例文を試す」→「ふりがなを付ける」** の順に押すと、すぐに読みを確認できます。辞書を二つ内蔵し、日本語と英語に対応しています。記事を書く方にターミナル、アカウント、API キー、サーバーは不要です。[ダウンロードしたファイルの確認方法](docs/runbook-ja.md#保存したファイルを確認する)
 
 1. 記事の原文を保存します。はてなブログの「見たまま」では「HTML編集」、Markdown・はてな記法では「編集」から本文をコピーして貼り付け、編集形式を選びます。「例文を試す」から始めても構いません。
 2. 「ふりがなを付ける」を押します。地名に複数の読みがあれば、候補を選ぶか、ひらがなで入力してその箇所だけ直せます。確認が必要な箇所を順に確認します。必要なら TXT ファイルを一つ使って AI に相談できます。
@@ -28,7 +32,7 @@ npm run setup
 node src/local/build.js
 ```
 
-`out/furigana.html`（約 89 MB）だけを別のフォルダーに移しても起動できます。配布前に同梱の権利表記と再配布条件を確認してください。生成物や辞書は Git に登録しません。
+`out/furigana.html`（約 89 MB）だけを別のフォルダーに移しても起動できます。配布前に同梱の権利表記と再配布条件を確認してください。生成物や辞書は Git に登録しません。 ビルド時に検証用の `out/SHA256SUMS` も作成します。
 
 ## ホスティング版 · `legacy`
 

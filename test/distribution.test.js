@@ -34,9 +34,13 @@ test('単一ファイル版から案内し、旧版と配布手順を区別す�
    assert(!doc.includes('](out/furigana.html)'))
    const ja=page.endsWith('-ja.md')||page==='README.md'
    const top=doc.split('\n').slice(0,10).join('\n')
-   assert.match(top,/https:\/\/github\.com\/robmar-net\/furigana\/releases\/download\/v\d+\.\d+\.\d+\/furigana\.html\)/)
+   for(const link of ['https://robmar-net.github.io/furigana/','https://github.com/robmar-net/furigana/releases/latest/download/furigana.html','https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS']){
+     assert(top.includes(']('+link+')'),page+' '+link)
+   }
+   assert(doc.includes('SHA-256')&&doc.includes(ja?'未公開':'non-public'),page)
    assert(top.includes('/wiki/Quick-Start-'+(ja?'ja':'en')+')'))
    if(page.startsWith('docs/')){
+     assert(doc.includes('actions/workflows/pages.yml')&&doc.includes('Run workflow'))
      assert(doc.includes('三田')&&doc.includes('にっぽんばし'))
      assert(doc.includes(ja?'提案を断って個別に確認':'Decline and review separately'))
    }

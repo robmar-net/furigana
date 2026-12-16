@@ -4,9 +4,13 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 [日本語](README.md) · [MIT license](LICENSE)
 
-**[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.2.0/furigana.html)** (about 89 MB) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/tag/v0.2.0)
+**[Open online](https://robmar-net.github.io/furigana/)** · **[Download furigana.html](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (about 89 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
 
-**Open `furigana.html` in your browser.** The one-file edition runs offline in Japanese or English. It includes both dictionaries. The author needs no terminal, account, API key or hosting.
+[Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/latest)
+
+**For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. The online version can change between visits without notice. Only the downloaded file can be opened offline.
+
+**Choose English → Try a sample → Add furigana.** Both dictionaries are built in. You can try the editor without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)
 
 1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
 2. Select **Add furigana**. For a place with several readings, choose a suggested reading or enter your own for that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
@@ -28,7 +32,7 @@ npm run setup
 node src/local/build.js
 ```
 
-Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB. Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git.
+Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB. Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git. The build also writes `out/SHA256SUMS` for verification.
 
 ## Hosted edition · `legacy`
 

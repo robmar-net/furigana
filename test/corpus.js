@@ -42,11 +42,12 @@ const {measure,newMisses}=await import('./reading-metrics.js')
 const {analyzeLocal,confirmVowels}=await import('../src/local/reading-evidence.js')
 const {readyAnalyzers}=await import('../src/analyze.js')
 const engine=await readyAnalyzers()
+const current=(text,locked)=>confirmVowels(analyzeLocal(text,locked,engine))
 const variants={
  baseline:analyze,
- names:(text,locked)=>analyzeLocal(text,locked,engine),
- vowels:(text,locked)=>({...confirmVowels(analyzeLocal(text,locked,engine)),places:[]}),
- combined:(text,locked)=>confirmVowels(analyzeLocal(text,locked,engine))
+ names:(text,locked)=>({...analyzeLocal(text,locked,engine),common:[]}),
+ vowels:(text,locked)=>({...confirmVowels(analyzeLocal(text,locked,engine)),places:[],common:[]}),
+ combined:(text,locked)=>({...current(text,locked),common:[]})
 }
 const measurements={}
 for(const condition of ['offline','empty']){
@@ -67,3 +68,31 @@ for(const condition of ['offline','empty']){
 }
 assert.deepEqual(measurements.empty,measurements.offline)
 if(process.env.FURIGANA_METRICS==='1')console.log(JSON.stringify(measurements))
+
+// 報告例・独立標本・既存標本を混ぜず、正解に増えた確認と全体の負担を別々に記録する。
+const {difference}=await import('./reading-metrics.js')
+const {commonCases}=await import('./fixtures/common-holdout.js')
+const reported=[['reported','辛い唐辛子。\n仕事が辛い。\n人気のない夜道。\n人気のある歌手。',
+ ['からい','つらい','ひとけ','にんき'].map((reading,i)=>{
+   const start=i===1?3:0
+   return [i,start,start+2,i<2?'辛い':'人気',[reading],'common']
+ })]]
+for(const [name,sample] of [['reported',reported],['common',commonCases],['previous',undefined]]){
+ let offline
+ for(const empty of [false,true]){
+   const before=await measure(variants.combined,empty,sample)
+   const after=await measure(current,empty,sample)
+   const diff=difference(before,after)
+   for(const [state,r] of Object.entries({before,after})){
+     console.log(name,empty?'empty':'offline',state,r.total,r.correct,r.flagged.length,r.missed.length,r.pending)
+     if(process.env.FURIGANA_METRICS==='1')console.log(JSON.stringify(r.byCase))
+   }
+   console.log(name,JSON.stringify(diff))
+   assert.deepEqual(diff.newMisses,[])
+   assert.equal(before.output,after.output)
+   assert.equal(after.pending-before.pending,diff.added.length)
+   if(name==='reported')assert.deepEqual([after.correct,after.flagged.length,after.missed.length,after.pending],[2,2,0,4])
+   if(empty)assert.deepEqual({before,after},offline)
+   else offline={before,after}
+ }
+}

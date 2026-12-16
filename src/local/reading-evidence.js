@@ -1,9 +1,23 @@
 import {analyzeText} from '../analysis-core.js'
-import {hiragana,kana} from '../offsets.js'
+import {han,hiragana,kana} from '../offsets.js'
 
 // undefined は対象外、空配列は辞書の照合失敗。接尾辞の「都」などを地名にしない。
 export function placeEvidence(token,base){
  if(token.pos!=='名詞'||token.pos_detail_1!=='固有名詞'||token.pos_detail_2!=='地域')return
+ return lookup(token,base,f=>f[1]==='名詞'&&f[2]==='固有名詞'&&f[3]==='地域')
+}
+
+export function commonEvidence(token,base){
+ const noun=token.pos==='名詞'&&token.pos_detail_1==='一般'
+ const adjective=token.pos==='形容詞'&&token.pos_detail_1==='自立'
+ if(!noun&&!adjective||token.word_type!=='KNOWN'||!han.test(token.surface_form))return
+ const form=[token.pos,token.pos_detail_1,token.pos_detail_2,token.pos_detail_3,
+   token.conjugated_type,token.conjugated_form,token.basic_form]
+ const suffix=token.surface_form.match(/[ぁ-ゖ]+$/u)?.[0]||''
+ return lookup(token,base,f=>form.every((field,i)=>field===f[i+1]),suffix)
+}
+
+function lookup(token,base,matches,suffix=''){
  try{
    const word=token.surface_form
    const key=base.viterbi_builder.trie.lookup(word)
@@ -13,9 +27,9 @@ export function placeEvidence(token,base){
    for(const id of dict.target_map[key]){
      const fields=dict.getFeatures(String(id)).split(',')
      if(fields[0]!==word||fields.length<10)return []
-     if(fields[1]!=='名詞'||fields[2]!=='固有名詞'||fields[3]!=='地域')continue
+     if(!matches(fields))continue
      const value=hiragana(fields[8])
-     if(!kana.test(value)||value.length>Math.max(10,8*Array.from(word).length))return []
+     if(!kana.test(value)||!value.endsWith(suffix)||value.length<=suffix.length||value.length>Math.max(10,8*Array.from(word).length))return []
      readings.add(value)
    }
    return [...readings]
@@ -24,7 +38,7 @@ export function placeEvidence(token,base){
 
 // 辞書の内部情報はワーカーに残し、本文中の位置に対応する候補だけを返す。
 export function analyzeLocal(text,locked,engine){
- const places=[],vowels=[]
+ const places=[],common=[],vowels=[]
  const strict=analyzeText(text,locked,engine,({tokens,details,bounds,paired})=>{
    for(const [i,t] of details.entries()){
      if(bounds[i]===bounds[i+1])continue
@@ -32,9 +46,11 @@ export function analyzeLocal(text,locked,engine){
      if(vowelMatch(t,paired.get(start+':'+end)))vowels.push([bounds[i]+1,bounds[i]+1])
      const readings=placeEvidence(t,engine.base)
      if(readings&&readings.length!==1)places.push({index:bounds[i],readings})
+     const alternatives=commonEvidence(t,engine.base)
+     if(alternatives&&alternatives.length!==1)common.push({index:bounds[i],readings:alternatives})
    }
  })
- return {...strict,places,vowels}
+ return {...strict,places,common,vowels}
 }
 
 // 表記と語彙素読みを変えず、漢語一語の発音表記だけを比較する。

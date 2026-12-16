@@ -311,8 +311,8 @@ function preview(){
        b.append(ruby,tail)
      }else b.textContent=r.word
      b.onclick=()=>{
-       const pendingPlace=session.items.find(i=>i.places&&!i.merged&&i.action==='pending'&&i.line===r.line&&i.start===r.start&&i.end===r.end)
-       inspect(pendingPlace||r)
+       const pendingChoice=session.items.find(i=>i.ambiguities&&!i.merged&&i.action==='pending'&&i.line===r.line&&i.start===r.start&&i.end===r.end)
+       inspect(pendingChoice||r)
        el('reading').focus()
      }
      p.append(b)
@@ -361,12 +361,12 @@ function inspect(item,preserve=false){
    mark.textContent=item.row?.[2]??item.word
    context.append(item.left??chars.slice(Math.max(0,item.start-26),item.start).join(''),mark,item.right??chars.slice(item.end,item.end+26).join(''))
  }
- const reasons=ai&&!item.places?[]:(item.reasons||[]).map(t)
+ const reasons=ai&&!item.ambiguities?[]:(item.reasons||[]).map(t)
  if(ai)reasons.unshift(t('aiLabel'))
- if(item.merged)reasons.push(t('merged'),item.places.map(p=>p.word).join('、'))
+ if(item.merged)reasons.push(t('merged'),item.ambiguities.map(p=>p.word).join('、'))
  set('kind',warning?t('warning'):reasons.join(' · ')||t('current'))
  set('keep',t(item.merged?'split':'keep'))
- set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):item.places?item.before:'')
+ set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):item.ambiguities?item.before:'')
  const choices=el('candidates')
  choices.replaceChildren()
  for(const reading of item.candidates||[]){

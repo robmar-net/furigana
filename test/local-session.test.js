@@ -45,3 +45,16 @@ test('辞書の照合失敗は現在の読みを保持し、手動ルビの警�
  s.choose(s.items[0],'keep')
  assert.match(s.output(),/三田<rt>みた/)
 })
+
+test('一文字の別読み、助数詞、照合失敗と行警告は残し、同じ箇所は一度だけ聞く',()=>{
+ const spans=['一','冊','角','方'].map((word,start)=>({word,start,line:0,end:start+1,reading:['いち','さつ','かど','かた'][start]}))
+ const s=new Session(parseSource('一冊角方'),{spans,guards:[[1,2],[4,4]],warnings:[{line:0,kind:'baseline'}],
+   common:[{index:2,readings:['かど','つの']},{index:3,readings:[]}]})
+ assert.equal(s.remaining,4)
+ assert.deepEqual(s.items[1].reasons,['unconfirmed','common'])
+ assert.deepEqual(s.items[2].reasons,['commonLookup'])
+ assert.deepEqual(s.items[0].reasons,['number'])
+ s.choose(s.items[1],'omit')
+ assert.equal(s.remaining,3)
+ assert.throws(()=>s.output())
+})

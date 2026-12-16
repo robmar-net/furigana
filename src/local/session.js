@@ -7,11 +7,11 @@ const inside=(a,b)=>a.line===b.line&&a.start>=b.start&&a.end<=b.end
 const sort=(a,b)=>a.line-b.line||a.start-b.start
 const bare=r=>r.reading==='?'||r.reading==='-'?null:r.reading
 
-function describe(item,places){
- if(!places.length)return
- item.places=places
- item.merged=places.length!==1||!inside(item,places[0])
- item.candidates=item.merged?[]:places[0].readings
+function describe(item,ambiguities){
+ if(!ambiguities.length)return
+ item.ambiguities=ambiguities
+ item.merged=ambiguities.length!==1||!inside(item,ambiguities[0])
+ item.candidates=item.merged?[]:ambiguities[0].readings
 }
 
 export class Session{
@@ -19,15 +19,19 @@ export class Session{
    this.doc=doc
    this.job={...analysis,text:doc.text,locked:doc.locked}
    const risks=new Map()
-   this.places=(analysis.places||[]).map(({index,readings})=>{
-     risks.set(index,readings.length?'place':'placeLookup')
-     return {...analysis.spans[index],readings}
-   })
+   this.ambiguities=[]
+   for(const [entries,kind] of [[analysis.places,'place'],[analysis.common,'common']]){
+     for(const {index,readings} of entries||[]){
+       const reason=readings.length?kind:kind+'Lookup'
+       risks.set(index,reason)
+       this.ambiguities.push({...analysis.spans[index],readings,reason})
+     }
+   }
    this.items=review(this.job,[],undefined,risks)
-   const byStart=new Map(this.places.map(p=>[p.line+':'+p.start,p]))
+   const byStart=new Map(this.ambiguities.map(p=>[p.line+':'+p.start,p]))
    for(const item of this.items){
-     const place=byStart.get(item.line+':'+item.start)
-     if(place)describe(item,[place])
+     const match=byStart.get(item.line+':'+item.start)
+     if(match)describe(item,[match])
    }
    this.version=0
    this.ranges=analysis.spans.map(r=>({...r,reading:bare(r),digits:r.reading==='-'}))
@@ -38,7 +42,7 @@ export class Session{
  }
  get remaining(){return this.items.filter(x=>x.action==='pending').length}
  get batchable(){
-   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.prior&&!i.places)
+   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.prior&&!i.ambiguities)
  }
  // 確定済みの範囲も依頼に含めるが、後で一括承認に混ぜない。
  snapshot(){
@@ -53,12 +57,12 @@ export class Session{
    for(const i of offered){
      const suffix=i.row[2].match(/[ぁ-ゖ]+$/u)?.[0]
      if(suffix&&i.row[3]!=='?')check(i.row[3].endsWith(suffix)&&i.row[3].length>suffix.length,'ending')
-     const places=this.places.filter(p=>overlap(i,p))
-     if(places.length){
-       describe(i,places)
+     const ambiguities=this.ambiguities.filter(p=>overlap(i,p))
+     if(ambiguities.length){
+       describe(i,ambiguities)
        const originals=this.items.filter(r=>r.source!=='warning'&&inside(r,i))
        const reasons=originals.filter(o=>o.action==='pending').flatMap(o=>o.reasons)
-       i.reasons=[...new Set([...reasons,...places.map(p=>p.readings.length?'place':'placeLookup')])]
+       i.reasons=[...new Set([...reasons,...ambiguities.map(p=>p.reason)])]
        if(i.merged)i.originals=originals
      }
      i.prior=this.ranges.some(r=>r.edited&&overlap(i,r))||

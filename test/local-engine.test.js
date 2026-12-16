@@ -35,7 +35,7 @@ test('地名の完全一致だけを採用し、辞書の欠落や不正な読�
 test('補助面の後の地名を出現位置ごとに確認し、接尾辞や普通名詞を除く',async()=>{
  const engine=await readyAnalyzers()
  const text=['𠮷 東京の日本橋。大阪の日本橋。','東京都の三田駅。兵庫県の三田駅。','山の上で本を読む。','日本橋']
- const {places,vowels,...strict}=analyzeLocal(text,[3],engine)
+ const {places,common,vowels,...strict}=analyzeLocal(text,[3],engine)
  assert.deepEqual(strict,analyzeText(text,[3],engine))
  assert.deepEqual(places.map(x=>strict.spans[x.index].word),['日本橋','日本橋','三田','三田'])
  assert.deepEqual(places.map(x=>strict.spans[x.index].start),[5,12,4,12])
@@ -87,4 +87,25 @@ test('証拠の欠落、活用、固有名詞、数詞、異なる語形や音�
  }
  const negative=analyzeLocal(['四月一日','12人','𠮷','東京都の三田駅。','走った'],[],{base,comparison})
  assert.deepEqual(negative.vowels,[])
+})
+
+test('品詞と活用形と原形の一致する普通名詞と形容詞だけを調べる',async()=>{
+ const {commonEvidence}=await import('../src/local/reading-evidence.js')
+ const engine=await readyAnalyzers()
+ const text=['𠮷 辛い唐辛子。','仕事が辛い。','人気のない夜道。','人気のある歌手。','名は秘密。','人気','東京の三田駅。','電車']
+ const {spans,common}=analyzeLocal(text,[5],engine)
+ const words=common.map(({index})=>spans[index])
+ assert.deepEqual(words.filter(s=>['辛い','人気','名'].includes(s.word)).map(s=>[s.line,s.start]),[[0,2],[1,3],[2,0],[3,0],[4,0]])
+ assert(!words.some(t=>['電車','東京','三田'].includes(t.word)))
+ const token=engine.base.tokenize('辛い')[0]
+ const ok='辛い,形容詞,自立,*,*,形容詞・アウオ段,基本形,辛い,カライ,カライ'
+ const alt=ok.replaceAll('カライ','ツライ')
+ const mock=rows=>({viterbi_builder:{trie:{lookup:()=>1}},token_info_dictionary:{target_map:{1:rows.map((_,i)=>i)},getFeatures:i=>rows[i]}})
+ const noise=['自立','形容詞・アウオ段','基本形',',辛い,'].map(s=>alt.replace(s,',辛い,'===s?',別,':'別'))
+ assert.deepEqual(commonEvidence(token,mock([ok,ok,alt,...noise])),['からい','つらい'])
+ assert.deepEqual(commonEvidence(token,mock([ok,...noise])),['からい'])
+ for(const bad of [{},mock([]),mock([ok,'誤']),mock([ok,alt.replace('ツライ','ツラ')])]){
+   assert.deepEqual(commonEvidence(token,bad),[])
+ }
+ for(const pos_detail_1 of ['固有名詞','接尾','数'])assert.equal(commonEvidence({...token,pos:'名詞',pos_detail_1},{}),undefined)
 })

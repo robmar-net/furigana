@@ -85,7 +85,7 @@ test('空回答、別の語、地名単独、結合提案でも地名の選択�
  const i=s.items[0]
  assert(i.merged)
  assert.deepEqual(i.candidates,[])
- assert.deepEqual(i.places.map(p=>p.word),['日本橋'])
+ assert.deepEqual(i.ambiguities.map(p=>p.word),['日本橋'])
  s.batch()
  assert.equal(s.remaining,2)
  s.choose(s.items[1],'keep')
@@ -142,4 +142,29 @@ test('画像の前後は依頼に含め、画像をまたぐ提案は拒む',asy
    assert.doesNotMatch(r.text,/非公開|秘密|f:id:/)
    await assert.rejects(acceptReply(s,answer(r,[[1,2,'雪駅','ゆきのえき']])))
  }
+})
+
+test('辛いと人気の四例では空回答でも四箇所を確認し、選んだ二箇所だけ直す',async()=>{
+ const {analyzeLocal,confirmVowels}=await import('../src/local/reading-evidence.js')
+ const {readyAnalyzers}=await import('../src/analyze.js')
+ const doc=parseSource('辛い唐辛子。\n仕事が辛い。\n人気のない夜道。\n人気のある歌手。')
+ const s=new Session(doc,confirmVowels(analyzeLocal(doc.text,doc.locked,await readyAnalyzers())))
+ assert.equal(s.remaining,4)
+ await send(s,[])
+ assert.equal(s.remaining,4)
+ await send(s,[[1,2,'辛い唐辛子','からいとうがらし'],[5,5,'人気','?'],[8,8,'歌手','うたいて']])
+ assert.equal(s.batchable.length,1)
+ s.batch()
+ assert.equal(s.remaining,4)
+ s.choose(s.items[0],'keep')
+ s.choose(s.items.find(i=>i.source==='ai'&&i.action==='pending'),'keep')
+ await send(s,[[1,1,'辛い','からい'],[5,5,'人気','ひとけ']])
+ assert.equal(s.remaining,4)
+ assert.equal(s.batchable.length,0)
+ for(const i of s.items.filter(i=>i.action==='pending')){
+   assert(i.reasons.includes('common'))
+   assert.equal(i.candidates.length,2)
+   s.choose(i,i.source==='ai'?'use':'keep')
+ }
+ assert.match(s.output(),/辛<rt>から.*\n.*辛<rt>つら.*\n.*人気<rt>ひとけ.*\n.*人気<rt>にんき/)
 })

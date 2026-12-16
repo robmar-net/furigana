@@ -8,7 +8,7 @@ import {chromium,webkit} from 'playwright'
 import {loadAssets} from '../src/local/assets.js'
 import {analyze} from '../src/analyze.js'
 
-const text=['一人で歩いた。','四月一日','四月八日','本を一冊買った。','𠮷野家','東京','の日本橋。','大阪','の日本橋。','学校に行った。','調査を行った。','雪が降る。','今日の空は青い。','駅から学校へ。','東京の日本橋。大阪の日本橋。','東京都の三田駅。兵庫県の三田駅。','映画','説明','性','可能性','成員','私','何']
+const text=['一人で歩いた。','四月一日','四月八日','本を一冊買った。','𠮷野家','東京','の日本橋。','大阪','の日本橋。','学校に行った。','調査を行った。','雪が降る。','今日の空は青い。','駅から学校へ。','東京の日本橋。大阪の日本橋。','東京都の三田駅。兵庫県の三田駅。','映画','説明','性','可能性','成員','私','何','辛い唐辛子。','仕事が辛い。','人気のない夜道。','人気のある歌手。','名は秘密。']
 const locked=[5,7]
 const reference=await analyze(text,locked)
 const {payload}=await loadAssets()
@@ -42,7 +42,7 @@ for(const browserType of [chromium,webkit]){
      return {...result,ms:performance.now()-start,heap:performance.memory?.usedJSHeapSize}
    },{text,locked})
    assert.equal(result.id,42)
-   const {places,vowels,guards,...strict}=result.value
+   const {places,common,vowels,guards,...strict}=result.value
    assert.deepEqual({...strict,guards:guards.slice(0,reference.guards.length)},reference)
    assert.deepEqual(guards.slice(reference.guards.length),vowels)
    assert.deepEqual(vowels.map(([id])=>strict.spans[id-1].word),['映画','説明','性','性','成員'])
@@ -50,6 +50,11 @@ for(const browserType of [chromium,webkit]){
    for(const {index,readings} of places){
      const pair=strict.spans[index].word==='日本橋'?['にっぽんばし','にほんばし']:['みた','さんだ']
      assert(pair.every(s=>readings.includes(s)))
+   }
+   for(const [word,n,pair] of [['辛い',2,['からい','つらい']],['人気',2,['ひとけ','にんき']],['名',1,['な','めい']]]){
+     const rows=common.filter(p=>strict.spans[p.index].word===word)
+     assert.equal(rows.length,n)
+     for(const row of rows)assert(pair.every(v=>row.readings.includes(v)))
    }
    assert.deepEqual(hits,[])
    console.log(browserType.name(),browser.version(),result.ms,'ms',result.heap,'page heap only, parity',text.length)

@@ -35,3 +35,26 @@ test('空の返信は校正結果を変えない',async()=>{
  assert.equal(noAI.missed.length,31)
  assert.deepEqual(await measure(missing,true),noAI)
 })
+
+import {commonCases} from './fixtures/common-holdout.js'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+
+test('別標本の原稿、読みと位置を測定前の状態に固定する',()=>{
+ const bytes=readFileSync(new URL('./fixtures/common-holdout.js',import.meta.url))
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'48f20806e8050e1c27daa9f61e8125aa2c0a7a96c2afeac09d8f9130e577536e')
+ assert.equal(new Set(commonCases.map(([id])=>id)).size,20)
+ for(const [,raw,labels] of commonCases)for(const [,start,end,word] of labels){
+   assert.equal(Array.from(raw).slice(start,end).join(''),word)
+ }
+})
+
+test('一つの判断が二つの正解にかかる場合と既存の確認理由の追加を区別する',async()=>{
+ const {difference}=await import('./reading-metrics.js')
+ const fixed=[ranges[0],{...ranges[1],reading:'くも'}]
+ const after=run(fixed,[pending(0,2,'common')])
+ const extra=difference(run(fixed,[]),after)
+ assert.equal(extra.added.length,1)
+ assert.equal(extra.correctPrompted.length,2)
+ assert.deepEqual(difference(run(fixed,[pending(0,2)]),after).added,[])
+})

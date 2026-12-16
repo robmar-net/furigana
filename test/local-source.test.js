@@ -21,6 +21,10 @@ test('不明な所有者や壊れたタグは保護し、同じ語の一か所�
  const doc=parseSource(station+station)
  assert.equal(applyEdits(doc,[{line:1,start:0,end:1,word:'駅',reading:null}]),station+'駅')
 })
+test('はてな記法の通常の pre ブロックを除外し、前後の本文だけを校正する',()=>{
+ const raw='導入\n>|\n秘密の見本\n|<\n結論'
+ assert.deepEqual(parseSource(raw,'notation').text,['導入','結論'])
+})
 test('記法で除外した行のルビは文脈にも入れず、境界をまたぐ場合も保護する',()=>{
  for(const [open,close] of [['~~~html','~~~'],['```html','```'],['>||','||<']]){
    const raw=['本文',open,manual,station,close,'続き',manual].join('\r\n')
@@ -40,4 +44,18 @@ test('コード、非表示、埋め込み、記法を保護し、送り仮名�
  assert(applyEdits(doc,[{line:0,start:0,end:3,word:'行った',reading:'いった'}]).endsWith('行<rt>い</rt></ruby>った</p>'))
  const md=parseSource('# 見出し\r\n本文\r\n~~~\n秘密\n~~~\n[リンク](https://example.com)\n','notation')
  assert.deepEqual(md.text,['本文'])
+})
+
+test('はてなと Markdown のブロック内は解析せず、閉じた直後に再開する',()=>{
+ for(const nl of ['\n','\r\n'])for(const [open,close,inside] of [
+   ['>|','|<','||<'],['>||','||<','|<'],['>|js|','||<','|<'],['>|??|','||<','|<'],
+   ['~~~html','~~~~','    ~~~'],['````js','   `````\t','```'],['~~~','~~~','~~~x'],['~~~','~~~','```']
+ ]){
+   const block=[open,'<html><script>','<pre>',inside,'秘密',manual,station,close].join(nl)
+   const raw=['𠮷野',block,block,'続き',station].join(nl)
+   const doc=parseSource(raw,'notation')
+   assert.deepEqual(doc.text,['𠮷野','続き','駅'],open)
+   assert.equal(removeGenerated(doc),raw.slice(0,-station.length)+'駅')
+   assert.deepEqual(parseSource(open+nl+'秘密'+nl+station,'notation').text,[])
+ }
 })

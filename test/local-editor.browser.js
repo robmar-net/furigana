@@ -13,6 +13,7 @@ const {outputFiles}=await build({entryPoints:['operator/local/editor.js'],bundle
 const worker=`self.onmessage=({data})=>{
  if(data.assets)return postMessage({ready:true})
  const {id,text}=data
+ if(text.some(line=>line.includes("秘密")))throw Error("保護範囲の混入")
  const spans=[{line:0,start:0,end:1,word:text[0][0],reading:'えき'}]
  const value={spans,guards:text[0]==='駅'?[[1,1]]:[],warnings:[],analyzers:['test']}
  setTimeout(()=>postMessage({id,value}),text[0]==='遅'?400:0)
@@ -34,6 +35,15 @@ try{
  await page.setViewportSize({width:1000,height:850})
  await page.screenshot({path:join(dir,'start.png'),fullPage:true})
  console.log('fixture',dir)
+ await el('source').fill('駅\n>|\n秘密\n|<\n空')
+ await el('mode').selectOption('notation')
+ await click('add')
+ await el('preview').waitFor()
+ await click('manual')
+ assert.equal(await el('line').locator('option').count(),2)
+ await click('close')
+ await click('next')
+ await click('again')
  await click('en')
  await el('source').fill('駅')
  await click('add')

@@ -8,6 +8,8 @@
 
 Open **`furigana.html`** in a browser and choose **English**. Keep the file on your computer. Everything needed for dictionary analysis is inside it. You can try **Try a sample** with the network disconnected. Closing the tab ends the session.
 
+**Before sharing with AI** — An older request TXT may include text between Hatena’s `>|` and `|<` markers. Reopen the original in v0.1.1 or later, select the notation format and create a fresh request. Check it before sharing.
+
 ### Prepare a post
 
 1. Keep a clean copy. Paste the original editing source or choose **Open file** for a UTF-8 copy. Choose the correct format. The editor asks before replacing your text with a sample, a file or a public passage. Close the dialog to keep your text and format.

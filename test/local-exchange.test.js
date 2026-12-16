@@ -50,3 +50,15 @@ test('AI が表記内の送り仮名を落としたら拒む。区切り文字�
  await assert.rejects(request(collision,'ja'))
  assert(collision.output().includes('</ruby>った'))
 })
+
+test('通常の pre 内の親文字とルビを両言語の依頼から除く',async()=>{
+ const raw='駅\n>|\n秘密\n<ruby>澪<rt>みお</rt></ruby>\n<ruby class="furigana-auto">雷<rt>かみなり</rt></ruby>\n|<\n空'
+ const doc=parseSource(raw,'notation')
+ const session=new Session(doc,{spans:[],guards:[],warnings:[]})
+ for(const lang of ['ja','en']){
+   const {text}=await request(session,lang)
+   assert.doesNotMatch(text,/秘密|澪|雷|かみなり|みお/)
+   assert.match(text,/駅[\s\S]*空/)
+ }
+ assert.equal(session.output(),raw)
+})

@@ -15,22 +15,42 @@ function baseText(node){
 }
 function ensure(ok){if(!ok)throw Error('range')}
 
+function blockEnd(line){
+ const hatena=line.trim()
+ if(hatena==='>|')return s=>s.trim()==='|<'
+ if(/^>\|[^|]*\|$/.test(hatena))return s=>s.trim()==='||<'
+ const mark=line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+ if(!mark||mark[1][0]==='`'&&mark[2].includes('`'))return
+ return s=>{
+   const close=s.match(/^ {0,3}(`+|~+)[ \t]*$/)?.[1]
+   return close?.[0]===mark[1][0]&&close.length>=mark[1].length
+ }
+}
+
+// 例示した HTML が後続の本文に影響しないよう、改行と UTF-16 の位置だけを保つ。
+export function notationView(raw,ranges=[]){
+ let end
+ return raw.replace(/[^\r\n]+/g,(line,index)=>{
+   const inside=!!end
+   if(!inside)end=blockEnd(line)
+   if(inside||end){
+     if(inside&&end(line))end=null
+     ranges.push([index,index+line.length])
+     return ' '.repeat(line.length)
+   }
+   if(/^(?:\s{4}|\t)|[`#*_[\]{}|\\]|https?:|^[-+>!]|<(?!(?:\/?ruby|\/?rt)\b)/i.test(line))
+     ranges.push([index,index+line.length])
+   return line
+ })
+}
+
 // 文字参照の展開や改行の正規化が起きても、元の文字列を再直列化しない。
 export function parseSource(raw,mode='html'){
  ensure(typeof raw==='string'&&['html','notation','passage'].includes(mode))
  if(new TextEncoder().encode(raw).length>4000000)throw Error('size')
  const lines=[],locked=[],protectedRanges=[]
- let skipped=0,active=false,fence=''
- if(mode==='notation'){
-   for(const {0:s,index} of raw.matchAll(/[^\r\n]+/g)){
-     const mark=s.match(/^\s*(`{3,}|~{3,}|>\|.*\||>\|\|)/)?.[1]
-     if(fence||mark||/^(?:\s{4}|\t)|[`#*_[\]{}|\\]|https?:|^[-+>!]|<(?!(?:\/?ruby|\/?rt)\b)/i.test(s)){
-       protectedRanges.push([index,index+s.length])
-       if(fence&&(s.trim()===fence||fence==='||<'&&s.trim()==='||<'))fence=''
-       else if(!fence&&mark)fence=mark.startsWith('>')?'||<':mark
-     }
-   }
- }
+ let skipped=0,active=false
+ const view=mode==='notation'?notationView(raw,protectedRanges):raw
  let next=0
  function overlapsNotation(start,end){
    while(next<protectedRanges.length&&protectedRanges[next][1]<=start)next++
@@ -70,14 +90,14 @@ export function parseSource(raw,mode='html'){
    }
    for(const child of n.childNodes||[])visit(child)
  }
- visit(parseFragment(raw,{sourceCodeLocationInfo:true}))
+ visit(parseFragment(view,{sourceCodeLocationInfo:true}))
  let end=0
  for(const line of lines){
    ensure(line.start>=end&&line.end<=raw.length)
    end=line.end
  }
  if(lines.reduce((sum,l)=>sum+l.text.length,0)>100000)throw Error('size')
- return {raw,mode,lines,text:lines.map(l=>l.text),locked,skipped,active:active||/\son[a-z]+\s*=|javascript\s*:/i.test(raw)}
+ return {raw,mode,lines,text:lines.map(l=>l.text),locked,skipped,active:active||/\son[a-z]+\s*=|javascript\s*:/i.test(view)}
 }
 
 export function formatRuby(word,reading){

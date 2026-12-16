@@ -165,12 +165,12 @@ for(const browserType of [chromium,webkit]){
    assert.match(await result(),/日本橋<rt>にほんばし.*日本橋<rt>にっぽんばし/)
    await click('again')
    // コード中のルビは、原稿には残し、依頼ファイルとプレビューには含めない。
-   const block='~~~html\n<ruby>非公開見本<rt>みほん</rt></ruby>\n'+stamp+'\n~~~'
+   const block='>|\n秘密\n<ruby>非公開見本<rt>みほん</rt></ruby>\n'+stamp+'\n|<\n~~~html\n<html><script>\n~~~~'
    await put('春だ。\n'+block+'\n空だ。')
    await el('mode').selectOption('notation')
    await click('add')
    await el('preview').waitFor()
-   assert.doesNotMatch(await el('preview').innerText(),/非公開見本|駅/)
+   assert.doesNotMatch(await el('preview').innerText(),/秘密|非公開見本|駅/)
    for(const language of ['ja','en']){
      await click(language)
      await click('aiOpen')
@@ -178,11 +178,33 @@ for(const browserType of [chromium,webkit]){
      await page.waitForFunction(prefix=>document.getElementById('request').value.startsWith(prefix),header)
      const txt=await saveText('download')
      assert.equal(txt,await el('request').inputValue())
-     assert.doesNotMatch(txt,/非公開見本|みほん|駅/)
+     assert.doesNotMatch(txt,/秘密|非公開見本|みほん|駅/)
      assert.match(txt,/春/)
    }
    await finish()
    assert((await result()).includes(block))
+   await click('again')
+   const protectedOnly='>|\r\n<html><pre>\r\n秘密\r\n'+stamp+'\r\n|<'
+   for(const action of ['add','edit','remove']){
+     const marked=action!=='add'
+     const raw=protectedOnly+'\r\n'+(marked?stamp:'駅')
+     await el('file').setInputFiles({name:'post.md',mimeType:'text/markdown',buffer:Buffer.from(raw)})
+     await page.waitForFunction(()=>document.querySelector('#mode').value==='notation')
+     await click(action)
+     if(action==='remove')await click('confirm')
+     else{await el('preview').waitFor();assert.doesNotMatch(await el('preview').innerText(),/秘密/);await finish()}
+     assert.equal(await saveText('saveResult'),protectedOnly+'\r\n'+(action==='remove'?'駅':stamp))
+     await click('doneOriginal')
+     assert.equal(await saveText('saveOriginal'),raw)
+     await click('close')
+     await click('again')
+   }
+   await put(protectedOnly)
+   await el('mode').selectOption('notation')
+   await click('add')
+   await el('work').waitFor()
+   assert(await el('aiOpen').isHidden())
+   await finish()
    await click('again')
    // OS で変換される前の文字列と、ダウンロードされた UTF-8 を照合する。
    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}))

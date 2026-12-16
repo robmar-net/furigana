@@ -1,5 +1,5 @@
 import {messages} from './messages.js'
-import {parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
+import {notationView,parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
 import {sourceFile,passages,fetchPost} from '../../src/local/import.js'
 import {Session} from '../../src/local/session.js'
 import {request,acceptReply} from '../../src/local/exchange.js'
@@ -141,11 +141,15 @@ el('file').onchange=async()=>{
  try{
    const text=await sourceFile(file)
    if(id!==sourceTicket)return
-   if(pageSource(text))pick(passages(text))
-   else offerSource(text,/\.md$/i.test(file.name)?'notation':'html')
+   const notation=/\.md$/i.test(file.name)||(/\.txt$/i.test(file.name)&&value('mode')==='notation')
+   const mode=notation?'notation':'html'
+   if(pageSource(text,mode))pick(passages(text))
+   else offerSource(text,mode)
  }catch(e){if(id===sourceTicket)status(e.message==='size'?'size':'badSource',true)}
 }
-function pageSource(text){return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(text)}
+function pageSource(text,mode){
+ return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(mode==='notation'?notationView(text):text)
+}
 function busy(on){
  show('busy',on)
  for(const id of ['source','mode','example','openFile','openUrl','add','edit','remove','fetch','insert','resume'])el(id).disabled=on
@@ -195,7 +199,7 @@ function begin(action){
  sourceTicket++
  status()
  try{
-   if(pageSource(raw)){pick(passages(raw));return}
+   if(pageSource(raw,value('mode'))){pick(passages(raw));return}
    const doc=parseSource(raw,value('mode'))
    if(action==='remove'){
      const output=removeGenerated(doc)

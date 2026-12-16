@@ -36,3 +36,34 @@ for(const [sentence,word,expected,old,prefix=0] of cases){
 }
 console.log('一致',correct,'/',cases.length,'・要確認',cases.length-correct-missed,'・見逃し',missed)
 assert.equal(missed,0)
+
+// 単一ファイル版の独立標本。旧版の九例とは分けて集計する。
+const {measure,newMisses}=await import('./reading-metrics.js')
+const {analyzeLocal,confirmVowels}=await import('../src/local/reading-evidence.js')
+const {readyAnalyzers}=await import('../src/analyze.js')
+const engine=await readyAnalyzers()
+const variants={
+ baseline:analyze,
+ names:(text,locked)=>analyzeLocal(text,locked,engine),
+ vowels:(text,locked)=>({...confirmVowels(analyzeLocal(text,locked,engine)),places:[]}),
+ combined:(text,locked)=>confirmVowels(analyzeLocal(text,locked,engine))
+}
+const measurements={}
+for(const condition of ['offline','empty']){
+ const results=measurements[condition]={}
+ for(const [name,run] of Object.entries(variants)){
+   const result=results[name]=await measure(run,condition==='empty')
+   const {byCase,...totals}=result
+   console.log(condition,name,JSON.stringify(totals))
+ }
+ for(const [before,after] of [['baseline','vowels'],['names','combined']]){
+   const prev=results[before],next=results[after]
+   const changes=Object.keys(prev.byCase).filter(id=>JSON.stringify(prev.byCase[id])!==JSON.stringify(next.byCase[id]))
+   console.log(before,after,changes.join(','))
+   assert(prev.flagged.length>0&&prev.sound>next.sound)
+   assert.deepEqual(newMisses(prev,next),[])
+   assert.equal(next.output,prev.output)
+ }
+}
+assert.deepEqual(measurements.empty,measurements.offline)
+if(process.env.FURIGANA_METRICS==='1')console.log(JSON.stringify(measurements))

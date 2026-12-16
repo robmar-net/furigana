@@ -267,7 +267,11 @@ function preview(){
        ruby.append(base,rt)
        b.append(ruby,tail)
      }else b.textContent=r.word
-     b.onclick=()=>{inspect(r);el('reading').focus()}
+     b.onclick=()=>{
+       const pendingPlace=session.items.find(i=>i.places&&!i.merged&&i.action==='pending'&&i.line===r.line&&i.start===r.start&&i.end===r.end)
+       inspect(pendingPlace||r)
+       el('reading').focus()
+     }
      p.append(b)
      cursor=r.end
    }
@@ -314,8 +318,26 @@ function inspect(item,preserve=false){
    mark.textContent=item.row?.[2]??item.word
    context.append(item.left??chars.slice(Math.max(0,item.start-26),item.start).join(''),mark,item.right??chars.slice(item.end,item.end+26).join(''))
  }
- set('kind',warning?t('warning'):ai?t('aiLabel'):item.reasons?.map(t).join(' · ')||t('current'))
- set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):'')
+ const reasons=ai&&!item.places?[]:(item.reasons||[]).map(t)
+ if(ai)reasons.unshift(t('aiLabel'))
+ if(item.merged)reasons.push(t('merged'),item.places.map(p=>p.word).join('、'))
+ set('kind',warning?t('warning'):reasons.join(' · ')||t('current'))
+ set('keep',t(item.merged?'split':'keep'))
+ set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):item.places?item.before:'')
+ const choices=el('candidates')
+ choices.replaceChildren()
+ for(const reading of item.candidates||[]){
+   const button=document.createElement('button')
+   button.type='button'
+   button.lang='ja'
+   button.textContent=reading
+   button.onclick=()=>{
+     try{session.choose(item,'custom:'+reading);changed()}
+     catch{status('invalid',true)}
+   }
+   choices.append(button)
+ }
+ show('candidates',choices.childElementCount>0)
  if(!preserve)el('reading').value=ai&&item.row[3]!=='?'?item.row[3]:item.reading||(!item.before?.includes('?')&&item.before)||''
  show('fields',!warning)
  show('ack',warning)

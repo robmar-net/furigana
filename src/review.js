@@ -5,7 +5,7 @@ const number=/^[0-9０-９〇零一二三四五六七八九十百千万億兆]+(
 const validReading=(k,size,tail)=>typeof k==='string'&&kana.test(k)&&k.length<=Math.max(10,8*size)&&k.length>tail.length&&k.endsWith(tail)
 
 // AI の提案と、返信の有無にかかわらず確認が必要な箇所を分けて組み立てる。
-export function review(job,rows,choices,wordRisks){
+export function review(job,rows,choices,extraRisks){
  const {spans,warnings}=job
  check(Array.isArray(rows)&&rows.length<=spans.length)
  const text=job.text.map(s=>Array.from(s)),locked=new Set(job.locked)
@@ -15,7 +15,6 @@ export function review(job,rows,choices,wordRisks){
  const risks=spans.map((t,i)=>{
    if(t.reading==='?')return 'unknown'
    if(number.test(t.word)||(i&&adjacent(i-1)&&number.test(spans[i-1].word)))return 'number'
-   if(wordRisks?.has(t.word))return wordRisks.get(t.word)
    if(!guarded[i])return 'unconfirmed'
    if(locked.has(t.line-1)&&spans[i-1]?.line!==t.line)return 'context'
  })
@@ -39,6 +38,7 @@ export function review(job,rows,choices,wordRisks){
      const span=spans[j]
      if(guarded[j]||span.reading==='?')flag=true
      if(risks[j])reasons.add(risks[j])
+     if(extraRisks?.has(j))reasons.add(extraRisks.get(j))
      const gap=s.slice(at,span.start).join('')
      valid(/^[ぁ-ゖァ-ヶー]*$/u.test(gap))
      before+=gap+(span.reading==='-'?span.word:span.reading)
@@ -61,10 +61,10 @@ export function review(job,rows,choices,wordRisks){
  })
  // 助数詞や日付は一まとまりで直せるようにする。既存の提案とは重ねない。
  for(let i=0;i<spans.length;i++){
-   if(covered[i]||!risks[i])continue
+   if(covered[i]||(!risks[i]&&!extraRisks?.has(i)))continue
    const first=spans[i]
    let j=i
-   while(number.test(spans[j].word)&&adjacent(j)&&!covered[j+1])j++
+   while(number.test(spans[j].word)&&adjacent(j)&&!covered[j+1]&&!extraRisks?.has(j+1))j++
    const word=text[first.line].slice(first.start,spans[j].end).join('')
    if(han.test(word))add([i+1,j+1,word,'?'],'baseline')
    i=j

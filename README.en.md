@@ -9,7 +9,7 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 **Open `furigana.html` in your browser.** The one-file edition runs offline in Japanese or English. It includes both dictionaries. The author needs no terminal, account, API key or hosting.
 
 1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
-2. Select **Add furigana**. Choose any word to correct just that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
+2. Select **Add furigana**. For a place with several readings, choose a suggested reading or enter your own for that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
 3. Choose **View result → Copy HTML**. Paste back into the same editing tab, check the preview and save. Keep the original until you reopen the post and check the markup.
 
 Return later with the current source and choose **Edit existing** or **Remove generated**. Only recognized `furigana-auto` readings belong to the tool. A missing class protects the annotation. A public URL is for selecting a single passage.

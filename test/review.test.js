@@ -71,3 +71,13 @@ test('空の返信でも不一致、助数詞、解析失敗を無視できな�
  assert.equal(missing.action,'pending')
  assert.throws(()=>approve(job,[missing.row],['use','keep','keep']))
 })
+
+test('v0.1.1 で保存した配信版の識別子と承認順を再現する',()=>{
+ const saved={v:2,approved:true,job:'504bbf8066c83a6e0446caa888dc62319604f7c47cbb34fecbcb4b712ebc6839',
+   article:'a8ebdf33452830a0fc97099e394cec0e943836ba49b38366d4e25c5a8cd17ad1',
+   revision:'c771bc6b057db48915e2bc4233cca8a9c629bc16cd0dd3285caf1ab97f2a0d56',
+   proposals:rows,choices:['keep','use','use'],edits:[rows[1],rows[2]]}
+ assert.deepEqual(approve(job,rows,saved.choices),saved)
+ assert.deepEqual(reopen(job,saved).map(x=>x.action),saved.choices)
+ assert.deepEqual(readings(job,saved),[[[0,1,'あさ'],[2,4,'しごと'],[5,6,'えき'],[7,10,'いった']],[[0,3,'じゅうににん']]])
+})

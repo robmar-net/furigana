@@ -36,6 +36,10 @@ test('単一ファイル版から案内し、旧版と配布手順を区別す�
    const top=doc.split('\n').slice(0,10).join('\n')
    assert.match(top,/https:\/\/github\.com\/robmar-net\/furigana\/releases\/download\/v\d+\.\d+\.\d+\/furigana\.html\)/)
    assert(top.includes('/wiki/Quick-Start-'+(ja?'ja':'en')+')'))
+   if(page.startsWith('docs/')){
+     assert(doc.includes('三田')&&doc.includes('にっぽんばし'))
+     assert(doc.includes(ja?'提案を断って個別に確認':'Decline and review separately'))
+   }
    if(page.startsWith('README')){
      assert(top.includes(ja?'記事にふりがなを付け':'Add furigana to'))
      assert(top.includes(ja?'(README.en.md)':'(README.md)'))

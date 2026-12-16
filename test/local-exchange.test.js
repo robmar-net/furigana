@@ -62,3 +62,73 @@ test('通常の pre 内の親文字とルビを両言語の依頼から除く',a
  }
  assert.equal(session.output(),raw)
 })
+
+function station(){
+ const spans=[['日本橋',0,3,'にほんばし'],['駅',3,4,'えき'],['雨',5,6,'あめ']].map(([word,start,end,reading])=>({line:0,word,start,end,reading}))
+ return new Session(parseSource('日本橋駅。雨'),{spans,guards:[[1,3]],warnings:[],places:[{index:0,readings:['にほんばし','にっぽんばし']}]})
+}
+const merged=[1,2,'日本橋駅','にっぽんばしえき']
+async function send(s,rows){
+ const r=await request(s,'ja')
+ assert.equal(r.code,(await request(s,'en')).code)
+ await acceptReply(s,answer(r,rows))
+}
+test('空回答、別の語、地名単独、結合提案でも地名の選択は個別に保つ',async()=>{
+ const s=station()
+ await send(s,[])
+ assert.equal(s.remaining,1)
+ await send(s,[[3,3,'雨','あま']])
+ s.batch()
+ assert.equal(s.remaining,1)
+ await send(s,[merged,[3,3,'雨','あめ']])
+ assert.equal(s.batchable.length,0)
+ const i=s.items[0]
+ assert(i.merged)
+ assert.deepEqual(i.candidates,[])
+ assert.deepEqual(i.places.map(p=>p.word),['日本橋'])
+ s.batch()
+ assert.equal(s.remaining,2)
+ s.choose(s.items[1],'keep')
+ s.choose(i,'keep')
+ assert.throws(()=>s.output())
+ const place=s.items.find(x=>x.action==='pending')
+ assert.deepEqual(place.candidates,['にほんばし','にっぽんばし'])
+ await send(s,[[1,1,'日本橋','にっぽんばし']])
+ assert(s.items[0].reasons.includes('place'))
+ assert.deepEqual(s.items[0].candidates,place.candidates)
+ assert.equal(s.batchable.length,0)
+ s.choose(s.items[0],'custom:にっぽんばし')
+ assert.match(s.output(),/日本橋<rt>にっぽんばし/)
+ await send(s,[merged.map((v,i)=>i===3?'にほんばしえき':v)])
+ assert.equal(s.batchable.length,0)
+ s.choose(s.items[0],'keep')
+ assert.match(s.output(),/にっぽんばし/)
+})
+test('結合の承認、手入力、省略は全範囲の判断。部分修正時は元の項目に戻す',async()=>{
+ for(const action of ['use','custom:にほんばしえき','omit']){
+   const s=station()
+   await send(s,[merged])
+   assert.equal(s.batchable.length,0)
+   s.choose(s.items[0],action)
+   assert.equal(s.remaining,0)
+   assert.equal(s.output().includes('日本橋駅<rt>'),action!=='omit')
+ }
+ const s=station()
+ await send(s,[merged])
+ s.edit(s.ranges[1],'えき')
+ assert.equal(s.remaining,1)
+ assert.equal(s.items.find(i=>i.action==='pending').row[2],'日本橋')
+})
+
+test('結合案を断った後も、以前に維持した駅の読みを一括変更しない',async()=>{
+ const s=station()
+ const other=[2,2,'駅','うまや']
+ await send(s,[other])
+ s.choose(s.items[0],'keep')
+ await send(s,[merged])
+ s.choose(s.items[0],'keep')
+ await send(s,[other])
+ assert.equal(s.batchable.length,0)
+ s.batch()
+ assert.equal(s.remaining,2)
+})

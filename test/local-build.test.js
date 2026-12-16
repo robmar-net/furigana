@@ -15,6 +15,8 @@ test('単一 HTML の不足、外部参照、閉じタグ、私的ファイル�
  assert.throws(()=>checkInput('workspace/jobs/private.js'))
  assert.throws(()=>checkInput('node_modules/unknown/index.js'))
  assert.throws(()=>checkInput('src/reader.js'))
+ assert.doesNotThrow(()=>checkInput('src/local/reading-evidence.js'))
+ assert.throws(()=>checkInput('test/reading-metrics.js'))
 })
 test('生成の失敗で前の成果物を壊さない',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'furi-output-'))

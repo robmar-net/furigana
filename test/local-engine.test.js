@@ -16,3 +16,75 @@ test('解析の失敗を同意とは扱わず、保護範囲を除外する',()=
  assert.equal(value.spans.length,1)
  assert.deepEqual(analyzeText(['駅'],[],{base:{tokenize:error}}).warnings,[{line:0,kind:'baseline'}])
 })
+
+import {analyzeLocal,placeEvidence,vowelMatch,confirmVowels} from '../src/local/reading-evidence.js'
+import {readyAnalyzers} from '../src/analyze.js'
+
+test('地名の完全一致だけを採用し、辞書の欠落や不正な読みを区別する',()=>{
+ const token={surface_form:'川原',pos:'名詞',pos_detail_1:'固有名詞',pos_detail_2:'地域'}
+ const valid='川原,名詞,固有名詞,地域,一般,*,*,川原,カワラ,カワラ'
+ const mock=rows=>({viterbi_builder:{trie:{lookup:s=>s==='川原'?2:-1}},
+   token_info_dictionary:{target_map:{2:rows.map((_,i)=>i)},getFeatures:i=>rows[i]}})
+ const next=valid.replaceAll('カワラ','カワハラ')
+ assert.deepEqual(placeEvidence(token,mock([valid,valid,next,valid.replace('地域','人名')])),['かわら','かわはら'])
+ for(const pos_detail_1 of ['一般','接尾'])assert.equal(placeEvidence({...token,pos_detail_1},{}),undefined)
+ for(const engine of [{},mock([]),mock([valid.replaceAll('川原','川原町')]),mock([valid,'不正']),mock([valid.replace('カワラ','?')])]){
+   assert.deepEqual(placeEvidence(token,engine),[])
+ }
+})
+test('補助面の後の地名を出現位置ごとに確認し、接尾辞や普通名詞を除く',async()=>{
+ const engine=await readyAnalyzers()
+ const text=['𠮷 東京の日本橋。大阪の日本橋。','東京都の三田駅。兵庫県の三田駅。','山の上で本を読む。','日本橋']
+ const {places,vowels,...strict}=analyzeLocal(text,[3],engine)
+ assert.deepEqual(strict,analyzeText(text,[3],engine))
+ assert.deepEqual(places.map(x=>strict.spans[x.index].word),['日本橋','日本橋','三田','三田'])
+ assert.deepEqual(places.map(x=>strict.spans[x.index].start),[5,12,4,12])
+ for(const {index,readings} of places){
+   assert.equal(new Set(readings).size,readings.length)
+   for(const v of strict.spans[index].word==='三田'?['みた','さんだ']:['にほんばし','にっぽんばし'])assert(readings.includes(v))
+ }
+})
+
+import {Session} from '../src/local/session.js'
+import {parseSource} from '../src/local/source.js'
+
+test('漢語の単語と接尾辞でエ段＋イだけを照合し、表示の読みや独立した警告は保持する',async()=>{
+ const engine=await readyAnalyzers()
+ const text=['映画','説明','性','可能性','成員','私','何']
+ const result=analyzeLocal(text,[],engine)
+ assert.deepEqual(result.vowels.map(([first])=>result.spans[first-1].word),['映画','説明','性','性','成員'])
+ const local=confirmVowels(result)
+ assert.deepEqual(local.spans,analyzeText(text,[],engine).spans)
+ for(const word of ['私','何']){
+   const i=local.spans.findIndex(t=>t.word===word)+1
+   assert(!local.guards.some(([a,b])=>a<=i&&i<=b))
+ }
+ const doc=parseSource('<ruby>短<rt>たん</rt></ruby>映画')
+ const s=new Session(doc,confirmVowels(analyzeLocal(doc.text,doc.locked,engine)))
+ assert(s.items[0].reasons.includes('context'))
+ s.choose(s.items[0],'keep')
+ assert.match(s.output(),/映画<rt>えいが/)
+})
+test('証拠の欠落、活用、固有名詞、数詞、異なる語形や音は厳密な判定に戻す',async()=>{
+ const {base,comparison}=await readyAnalyzers()
+ const a=base.tokenize('映画')[0]
+ const b={surface:'映画',isUnknown:false,details:comparison.tokenize('映画')[0].details}
+ assert(vowelMatch(a,b))
+ for(const change of [{word_type:'UNKNOWN'},{basic_form:'映'},{pos:'動詞'},{pos_detail_1:'固有名詞'},
+   {pos_detail_1:'数'},{pos_detail_1:'接尾',pos_detail_2:'助数詞'},{conjugated_type:'一段'},
+   {conjugated_form:'連用形'},{reading:'エガ'},{pronunciation:'エイカ'},{pronunciation:undefined}]){
+   assert(!vowelMatch({...a,...change},b))
+ }
+ for(const change of [{0:'接頭辞'},{1:'固有名詞'},{2:'助数詞可能'},{4:'五段'},{5:'終止形'},
+   {6:'エーガ'},{8:'映画館'},{9:'イーガ'},{9:'エーゴ'},{10:'映'},{12:'和'},{12:undefined}]){
+   assert(!vowelMatch(a,{...b,details:Object.assign([...b.details],change)}))
+ }
+ for(const invalid of [undefined,{}, {...b,isUnknown:true},{...b,surface:'別字'}])assert(!vowelMatch(a,invalid))
+ const split=[{...b,surface:'映',byteStart:0,byteEnd:3},{...b,surface:'画',byteStart:3,byteEnd:6}]
+ for(const tokens of [split,[{...b,byteStart:0,byteEnd:6},...split],[]]){
+   const result=analyzeLocal(['映画'],[],{base,comparison:{tokenize:()=>tokens}})
+   assert.deepEqual(result.vowels,[])
+ }
+ const negative=analyzeLocal(['四月一日','12人','𠮷','東京都の三田駅。','走った'],[],{base,comparison})
+ assert.deepEqual(negative.vowels,[])
+})

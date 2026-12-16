@@ -5,7 +5,7 @@ import {Session} from '../src/local/session.js'
 import {parseSource,removeGenerated} from '../src/local/source.js'
 test('同じ語の一方を直し、再度追加しても変更せず全解除できる',()=>{
  const raw='日本橋。日本橋。'
- const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[]})
+ const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[],places:[0,1].map(index=>({index,readings:["にほんばし","にっぽんばし"]}))})
  // 旧版の確認件数を変えず、単一ファイル版では地名ごとに確認する。
  assert.equal(review(s.job,[]).length,0)
  assert.equal(s.remaining,2)
@@ -34,4 +34,14 @@ test('未知語、数字、失敗行は AI を使わなくても確認する',()
  s.edit({line:1,start:0,end:1,word:'空'},'そら')
  assert(s.output().includes('そら'))
  assert.throws(()=>s.edit(s.ranges[0],'<b>'))
+})
+
+test('辞書の照合失敗は現在の読みを保持し、手動ルビの警告も消さない',()=>{
+ const s=new Session(parseSource('<ruby>町<rt>まち</rt></ruby>三田'),{
+   spans:[{line:1,start:0,end:2,word:'三田',reading:'みた'}],guards:[[1,1]],warnings:[],places:[{index:0,readings:[]}]})
+ assert.deepEqual(s.items[0].reasons.sort(),['context','placeLookup'])
+ assert.deepEqual(s.items[0].candidates,[])
+ assert.throws(()=>s.output())
+ s.choose(s.items[0],'keep')
+ assert.match(s.output(),/三田<rt>みた/)
 })

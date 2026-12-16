@@ -7,13 +7,28 @@ const inside=(a,b)=>a.line===b.line&&a.start>=b.start&&a.end<=b.end
 const sort=(a,b)=>a.line-b.line||a.start-b.start
 const bare=r=>r.reading==='?'||r.reading==='-'?null:r.reading
 
-// 旧版の承認データは変えず、辞書が一致しても場所で読みが変わる語を確認する。
-const wordRisks=new Map([['日本橋','nihonbashi']])
+function describe(item,places){
+ if(!places.length)return
+ item.places=places
+ item.merged=places.length!==1||!inside(item,places[0])
+ item.candidates=item.merged?[]:places[0].readings
+}
+
 export class Session{
  constructor(doc,analysis){
    this.doc=doc
    this.job={...analysis,text:doc.text,locked:doc.locked}
-   this.items=review(this.job,[],undefined,wordRisks)
+   const risks=new Map()
+   this.places=(analysis.places||[]).map(({index,readings})=>{
+     risks.set(index,readings.length?'place':'placeLookup')
+     return {...analysis.spans[index],readings}
+   })
+   this.items=review(this.job,[],undefined,risks)
+   const byStart=new Map(this.places.map(p=>[p.line+':'+p.start,p]))
+   for(const item of this.items){
+     const place=byStart.get(item.line+':'+item.start)
+     if(place)describe(item,[place])
+   }
    this.version=0
    this.ranges=analysis.spans.map(r=>({...r,reading:bare(r),digits:r.reading==='-'}))
    doc.lines.forEach((l,line)=>{
@@ -23,7 +38,7 @@ export class Session{
  }
  get remaining(){return this.items.filter(x=>x.action==='pending').length}
  get batchable(){
-   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.prior)
+   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.prior&&!i.places)
  }
  // 確定済みの範囲も依頼に含めるが、後で一括承認に混ぜない。
  snapshot(){
@@ -38,6 +53,14 @@ export class Session{
    for(const i of offered){
      const suffix=i.row[2].match(/[ぁ-ゖ]+$/u)?.[0]
      if(suffix&&i.row[3]!=='?')check(i.row[3].endsWith(suffix)&&i.row[3].length>suffix.length,'ending')
+     const places=this.places.filter(p=>overlap(i,p))
+     if(places.length){
+       describe(i,places)
+       const originals=this.items.filter(r=>r.source!=='warning'&&inside(r,i))
+       const reasons=originals.filter(o=>o.action==='pending').flatMap(o=>o.reasons)
+       i.reasons=[...new Set([...reasons,...places.map(p=>p.readings.length?'place':'placeLookup')])]
+       if(i.merged)i.originals=originals
+     }
      i.prior=this.ranges.some(r=>r.edited&&overlap(i,r))||
        this.items.some(r=>r.action!=='pending'&&overlap(i,r))
    }
@@ -61,6 +84,8 @@ export class Session{
      }
    }
    this.ranges=[...others,next].sort(sort)
+   // 結合案の一部を手で直したら、古い案を取り下げて元の確認項目に戻す。
+   this.items=this.items.flatMap(i=>i.originals&&i.action==='pending'&&overlap(i,next)&&!inside(i,next)?i.originals:[i])
    for(const item of this.items){
      if(item.action==='pending'&&inside(item,next))item.action=reading===null?'omit':'custom:'+reading
      else if(item.action==='pending'&&overlap(item,next))item.prior=true
@@ -70,11 +95,14 @@ export class Session{
  choose(item,action){
    check(this.items.includes(item)&&item.action==='pending','pending')
    if(item.source==='warning')check(action==='ack')
-   else if(action!=='keep'){
+   else if(action==='keep'&&item.originals){
+     this.items.splice(this.items.indexOf(item),1,...item.originals)
+   }else if(action!=='keep'){
      check(action==='omit'||action==='use'&&item.source==='ai'||action.startsWith('custom:'))
      const reading=action.startsWith('custom:')?action.slice(7):action==='omit'||item.row[3]==='?'?null:item.row[3]
      if(reading&&item.tail)check(reading.endsWith(item.tail)&&reading.length>item.tail.length,'ending')
      this.edit({...item,word:item.row[2]},reading)
+     delete item.originals
    }
    item.action=action
    this.version++

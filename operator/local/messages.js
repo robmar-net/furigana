@@ -51,7 +51,11 @@ export const messages={
  outstanding:['先に現在の AI 提案を確認してください。','Resolve the current AI suggestions first.'],
  ipadic:['辞書を準備中 · IPADIC','Opening IPADIC'],unidic:['照合用の辞書を準備中 · UniDic','Opening UniDic'],analyzing:['読みを照合中','Comparing readings'],
  aiLabel:['AI 提案','AI proposal'],warning:['解析に失敗した行です。原文を確認してください。','Analysis was incomplete. Check this line.'],
- nihonbashi:['地名の読みを確認してください。東京は「にほんばし」、大阪は「にっぽんばし」です。','Check the place name. Tokyo uses にほんばし and Osaka uses にっぽんばし.'],
+ place:['この地名には複数の読みがあります。ここでの読みを選んでください。','This place name has several readings. Choose the one that fits here.'],
+ placeLookup:['地名の候補を取得できません。読みを確認してください。','Place name lookup failed. Check this reading manually.'],
+ alternatives:['この箇所の読みの候補','Alternative readings for this occurrence'],
+ merged:['この提案は地名を含む範囲全体に適用されます。','This suggestion covers the entire phrase including the place name.'],
+ split:['提案を断って個別に確認','Decline and review separately'],
  unknown:['読みが不明です','Unknown reading'],number:['数・助数詞','Number or counter'],context:['手動ルビの前後','Near protected ruby'],unconfirmed:['辞書の照合が必要です','Dictionaries could not confirm this reading'],omission:['省略の提案','Suggested omission'],
  current:['選んだ語','Selected word'],omitLabel:['読みなし','No reading'],noAuto:['対象の自動ルビはありません。','No recognized generated ruby found.'],
  downloadHelp:['元の編集形式で保存されます。','This is the original captured source.'],changed:['判断が変わりました。AI の依頼を作り直してください。','Your decisions changed. Prepare a new request to use AI.']

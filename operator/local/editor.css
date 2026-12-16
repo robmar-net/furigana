@@ -63,6 +63,9 @@ summary{font-weight:600;color:var(--green);line-height:2.75}
 #status.error,#modalError{color:#8d361a;background:#fff0e7}
 #modalError:empty{display:none}
 #url{flex:1}
+#candidates{margin:.5rem 0 1rem}
+#candidates button{background:var(--pale);border-color:var(--green)}
+#candidates button:hover{background:var(--green);color:white}
 #passages,#queue,#line,#custom,#reading{display:block;width:100%;margin:.5rem 0 .9rem}
 .layout{display:grid;gap:1rem;margin:1rem 0}
 .layout .card{margin:0}

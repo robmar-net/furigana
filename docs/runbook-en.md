@@ -4,6 +4,8 @@
 
 ## The single file
 
+[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.1.0/furigana.html) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en)
+
 Open **`furigana.html`** in a browser and choose **English**. Keep the file on your computer. Everything needed for dictionary analysis is inside it. You can try **Try a sample** with the network disconnected. Closing the tab ends the session.
 
 ### Prepare a post
@@ -58,7 +60,7 @@ The remaining sections describe the separate hosted edition retained on `legacy`
 Use a terminal, Git, npm and Node.js 22.13+ in the 22 series or 24+. Tested on macOS with Node.js 25.2.1, npm 11.6.2 and Chrome. Use a recent browser with ES modules and Web Crypto. You also need permission to edit the footer and a static HTTPS directory you control. No chat API key is needed.
 
 ```sh
-git clone https://github.com/robmar-net/furigana.git
+git clone --branch legacy https://github.com/robmar-net/furigana.git
 cd furigana
 npm ci
 ```
@@ -94,7 +96,7 @@ To revisit a decision, restart the editor and use **Open HTML or saved review** 
 
 In a second terminal run `npm run build -- --base-url https://static.example.org/furigana/` with your own **public directory URL**, including the final slash. Plain `npm run build` also builds the files, but needs the URL to print a usable tag. Back up the current hosting and footer. Upload **only the contents of `dist/`**. Upload `maps/` and `LICENSE`, then `reader.<hash>.js`, then `index.json` last. Keep older scripts and maps available during the transition. Nothing uploads automatically.
 
-Copy the entire printed [module tag](../examples/hatena-footer.html) into [Hatena’s design settings](https://help.hatenablog.com/entry/blogparts) under **デザイン → カスタマイズ → フッタ**. Replace any previous Furigana tag. Keep the rest of the footer. Save the draft, preview all pending changes and [publish the design](https://help.hatenablog.com/entry/design-staging).
+Copy the entire printed [module tag](../examples/hatena-footer.html) into [Hatena’s design settings](https://help.hatenablog.com/entry/blogparts) under **デザイン → カスタマイズ → フッタ**. Replace any previous Furigana tag. Keep the rest of the footer. In the standard editor, choose **変更を保存する**. If your plan offers [design drafts](https://help.hatenablog.com/entry/design-staging), save and preview all pending changes before choosing **変更を公開する**.
 
 A change to the reader requires a fresh tag with its matching `integrity` value. Map-only changes leave the tag intact. Keep the script bytes unchanged, including line endings. Browsers check the [SHA-384 integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity) of the module. Map hashes are checked against the unsigned index. Keep the static host trustworthy because replacing both the index and maps can change readings.
 

@@ -2,6 +2,8 @@
 
 [日本語](README.md) · [MIT license](LICENSE)
 
+**[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.1.0/furigana.html)** (about 89 MB) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/tag/v0.1.0)
+
 **Open `furigana.html` in your browser.** The one-file edition runs offline in Japanese or English. It includes both dictionaries. The author needs no terminal, account, API key or hosting.
 
 1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
@@ -14,7 +16,7 @@ Return later with the current source and choose **Edit existing** or **Remove ge
 
 ## Building the file for authors
 
-This checkout contains original source. The generated file is currently a local build. Maintainers use Node.js 22.13+ on 22.x or 24+ and npm in a fresh checkout.
+This checkout contains original source. Maintainers use Node.js 22.13+ on 22.x or 24+ and npm in a fresh checkout.
 
 ```sh
 npm ci
@@ -26,6 +28,8 @@ Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB.
 
 ## Hosted edition · `legacy`
 
+[Legacy wiki](https://github.com/robmar-net/furigana/wiki/Legacy) · [Hosted Hatena setup](https://github.com/robmar-net/furigana/wiki/Hatena-en)
+
 The following steps and the [illustrated guide](docs/guide-en.md) apply to the hosted reader. Keep existing hosted posts on that path until their index entries are retired safely. [Hosted setup and other portals](docs/runbook-en.md#port)
 
 ### Once
@@ -33,7 +37,7 @@ The following steps and the [illustrated guide](docs/guide-en.md) apply to the h
 Use Node.js 22.13 or later in the 22 series, or 24+, with npm. First launch downloads the dictionary.
 
 ```sh
-git clone https://github.com/robmar-net/furigana.git
+git clone --branch legacy https://github.com/robmar-net/furigana.git
 cd furigana
 npm ci
 npm start

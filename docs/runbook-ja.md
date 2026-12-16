@@ -4,6 +4,8 @@
 
 ## 単一ファイル版
 
+[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.1.0/furigana.html) · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログ](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja)
+
 **`furigana.html`** をブラウザーで開きます。辞書が二つ入っています。「例文を試す」はオフラインでも使えます。タブを閉じると作業中の内容は消えます。
 
 ### 記事を準備する
@@ -58,7 +60,7 @@ HTML を編集できる画面で、まず一段落を下書きに貼り付けま
 ターミナル、Git、npm と Node.js（22 系なら 22.13 以上、または 24 以上）を用意します。macOS、Node.js 25.2.1、npm 11.6.2、Chrome で動作を確認しました。ブラウザーは ES モジュールと Web Crypto に対応したものをお使いください。公開には、フッタを編集できる権限と、HTTPS で静的ファイルを配信できる場所が必要です。AI の API キーは不要です。
 
 ```sh
-git clone https://github.com/robmar-net/furigana.git
+git clone --branch legacy https://github.com/robmar-net/furigana.git
 cd furigana
 npm ci
 ```
@@ -94,7 +96,7 @@ npm ci
 
 別のターミナルで同じフォルダーを開き、`npm run build -- --base-url https://static.example.org/furigana/` の URL を配信先の **公開ディレクトリの URL** に置き換えて実行します。末尾のスラッシュは残します。`npm run build` だけでもファイルを作れますが、設置用のタグを表示するには URL が必要です。配信中のファイルとフッタの控えを取り、**`dist/` の中身だけ**をアップロードします。`maps/` と `LICENSE`、次に `reader.<hash>.js`、最後に `index.json` の順に置きます。切り替え中は以前のスクリプトとマップも残してください。自動アップロードは行いません。
 
-[はてなブログの設定画面](https://help.hatenablog.com/entry/blogparts)で **デザイン → カスタマイズ → フッタ** を開き、ターミナルに表示された[タグ](../examples/hatena-footer.html)を丸ごと貼り付けます。以前のふりがな用タグがあれば差し替え、ほかの内容は残します。下書きを保存し、すべての変更をプレビューで確かめてから[デザインを公開します](https://help.hatenablog.com/entry/design-staging)。
+[はてなブログの設定画面](https://help.hatenablog.com/entry/blogparts)で **デザイン → カスタマイズ → フッタ** を開き、ターミナルに表示された[タグ](../examples/hatena-footer.html)を丸ごと貼り付けます。以前のふりがな用タグがあれば差し替え、ほかの内容は残します。通常は「変更を保存する」で反映されます。[デザインの下書き機能](https://help.hatenablog.com/entry/design-staging)を利用できる場合は、保存してすべての変更をプレビューで確かめてから「変更を公開する」を押します。
 
 スクリプトが変わったら、`integrity` を含むタグを差し替えます。マップだけの変更ならタグはそのままです。ブラウザーが [SHA-384 でスクリプトを検証](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity)するため、改行も変えずに配信します。マップのハッシュは署名のない索引と照合します。両方を差し替えると読みが変わるため、配信先の管理も必要です。
 

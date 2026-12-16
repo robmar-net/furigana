@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [MIT ライセンス](LICENSE)
 
+**[furigana.html をダウンロード](https://github.com/robmar-net/furigana/releases/download/v0.1.0/furigana.html)**（約 89 MB） · [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/tag/v0.1.0)
+
 **`furigana.html` をダブルクリックして開きます。** 辞書を二つ内蔵した、日本語・英語対応のツールです。オフラインで使えます。記事を書く方にターミナル、アカウント、API キー、サーバーは不要です。
 
 1. 記事の原文を保存します。はてなブログの「見たまま」では「HTML編集」、Markdown・はてな記法では「編集」から本文をコピーして貼り付け、編集形式を選びます。「例文を試す」から始めても構いません。
@@ -14,7 +16,7 @@
 
 ## 配布用ファイルを作る方へ
 
-このリポジトリには自作のソースを収録しています。現時点では手元で生成したファイルを使います。新しい作業用のコピーで Node.js（22 系なら 22.13 以上、または 24 以上）と npm を使います。
+このリポジトリには自作のソースを収録しています。新しい作業用のコピーで Node.js（22 系なら 22.13 以上、または 24 以上）と npm を使います。
 
 ```sh
 npm ci
@@ -26,6 +28,8 @@ node src/local/build.js
 
 ## ホスティング版 · `legacy`
 
+[従来の配信版の Wiki](https://github.com/robmar-net/furigana/wiki/Legacy) · [はてなブログへの設置手順](https://github.com/robmar-net/furigana/wiki/Hatena-ja)
+
 ここからの手順と[画面見本](docs/guide-ja.md)は、サーバーで読みを配信する従来版向けです。既存の記事は配信設定を整理してから切り替えてください。[別のサイトで使う](docs/runbook-ja.md#port)
 
 ### 初回のみ
@@ -33,7 +37,7 @@ node src/local/build.js
 Node.js 22.13 以上の 22 系または 24 以上と npm が必要です。初回起動時に辞書を取得します。
 
 ```sh
-git clone https://github.com/robmar-net/furigana.git
+git clone --branch legacy https://github.com/robmar-net/furigana.git
 cd furigana
 npm ci
 npm start

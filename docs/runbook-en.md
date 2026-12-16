@@ -4,7 +4,7 @@
 
 ## The single file
 
-[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.1.0/furigana.html) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en)
+[Download furigana.html](https://github.com/robmar-net/furigana/releases/download/v0.1.1/furigana.html) · [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en)
 
 Open **`furigana.html`** in a browser and choose **English**. Keep the file on your computer. Everything needed for dictionary analysis is inside it. You can try **Try a sample** with the network disconnected. Closing the tab ends the session.
 

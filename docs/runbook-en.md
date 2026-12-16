@@ -10,7 +10,7 @@
 
 **For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. The online version can change between visits without notice. Only the downloaded file can be opened offline.
 
-Choose **English → Try a sample** to explore without a draft. Both dictionaries are included. Closing the tab ends the session.
+Choose **English → Try a sample** to explore without a draft. Both dictionaries are included. To continue after closing a tab, save a private review file first.
 
 ### Check the download
 
@@ -37,10 +37,27 @@ See [Hatena’s editor tabs](https://help.hatenablog.com/entry/editor/textarea) 
 
 In the first Pages test (v0.2.1, 16 December 2026), **Public URL** offered 20 plain paragraphs from [this public Hatena post](https://robmar.hatenablog.com/entry/2026/12/04/124330). The blog allowed the cross-origin request. If another blog blocks it or you need the full post, paste the original editing source.
 
+In **Markdown or Hatena notation**, the editor preserves a recognized Fotolife tag such as `[f:id:sample:20260101000000j:plain]` and checks ordinary text on either side. It leaves unsupported markup alone. Check the original line numbers shown for skipped lines. Some lines have no excerpt to avoid revealing protected text. Compare them with your source before publishing.
+
+### Readings that depend on context
+
+Choose by meaning. In 辛い唐辛子, select からい. In 仕事が辛い, keep つらい. 人気 can mean ひとけ in 人気のない夜道 or にんき in 人気のある歌手. The editor asks about each occurrence when its dictionary lists several readings for a matching common noun or adjective. Check names and unmarked words too.
+
+In those four examples v0.3.0 asked four times, covering both initial errors. In a separate sample of 20 labeled readings, 12 were correct. The new checks flagged six of the eight errors, up from three, while decisions across the full sentences rose from 5 to 13. Three newly flagged targets were already correct. The editor still missed 最中 (もなか for the sweet) and 方 (かた for a person). In the earlier set of 31 targets, 27 were correct and all four errors were flagged, with 13 decisions instead of 12. Skipping AI and importing an empty reply gave identical counts. These small synthetic examples measure review effort and missed errors, without predicting accuracy on your blog.
+
+### Pause and reopen a review
+
+1. Keep the matching `furigana.html` and your original source. Pages can change between visits. Save any reading you are typing and apply any reply you want included. Choose **Save review file** on the review screen. There is no autosave.
+2. Keep `furigana-private-review.json` private. It contains the full, unencrypted reviewed source, including hidden material, accepted reply rows and your decisions. It excludes unsaved fields and any separate draft you typed after going back. Only the optional `furigana-L1-…-en.txt` or `-ja.txt` request is intended for chat. Paste only the finished article back into your blog.
+3. In the same version choose **Open review file** on the source screen. Confirm replacement only if you can discard the current draft and review. The editor checks the file locally and returns to the first pending item. In the same tab, **Resume previous review** still works without a file.
+4. An incompatible or damaged file leaves the current work in place. Try a previous copy with the matching editor. Use only your own files. The checksum detects accidental changes and cannot establish authorship.
+
+The review limit is 32 MB and 10,000 actions. A separate limit of 25 million work units accounts for repeated edits, proposal rows and text size. Long or complex reviews can reach it earlier. If saving fails, keep the tab open, preserve the original and finish the current review before closing. Use smaller sections next time. Source and AI reply limits remain 4 MB and 2 MB.
+
 ### Optional chat review
 
 1. Choose **Prepare request**. In Markdown or Hatena notation, the request excludes ruby inside skipped code blocks. Review the exact shared text and confirm you may send it. Select **Download TXT** and **Copy prompt**. Attach that one file and paste the short prompt in your preferred web chat. The file asks for questions only about uncertain meanings.
-2. Use **Open reply** or paste the returned JSON, then **Review proposals**. Read the changes in context. The counted group action applies only eligible pending AI readings. Omissions, previous decisions and warnings require separate attention. A reply with no edits can still leave decisions. Ambiguous place names are excluded from batch acceptance. A merged suggestion such as 日本橋駅 applies to the whole phrase. Choose **Decline and review separately** to restore the pending words.
+2. Use **Open reply** or paste the returned JSON, then **Review proposals**. Read the changes in context. The counted group action applies only eligible pending AI readings. Omissions, previous decisions and warnings require separate attention. A reply with no edits can still leave decisions. Ambiguous words and place names are excluded from batch acceptance. A merged suggestion such as 日本橋駅 applies to the whole phrase. Choose **Decline and review separately** to restore the pending words.
 3. If the file is stale or rejected, keep your current choices and prepare a fresh request. The tool never sends your article automatically. The provider may retain what you send.
 
 ### Later changes and readers
@@ -55,7 +72,7 @@ Paste a passage into the site’s HTML source editor. Save a draft and verify th
 
 ### Maintainer build
 
-In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`. After verification, the only file needed to run the editor is `out/furigana.html`. Check the notices, digest and actual offline behavior before distribution. The repository excludes the generated bundle. Run `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Run `node test/local-engine.browser.js`, `node test/local-editor.browser.js`, `node test/local-toggle.browser.js` and `node test/local-file.browser.js` for the separate local checks. The browser scripts use Chrome and Playwright WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` for compatible installed executables.
+In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`. After verification, the only file needed to run the editor is `out/furigana.html`. Check the notices, digest and actual offline behavior before distribution. The repository excludes the generated bundle. Run `npm test`, `npm run test:corpus`, `npm run test:browser` and `npm run test:clean`. Run `npm run test:local` to rebuild and run all single-file browser suites, including closing and reopening a review. Install Chrome and run `npx playwright install webkit` first. The browser scripts use Chrome and Playwright WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` for compatible installed executables.
 
 ### Required for every release · publish and verify Pages
 
@@ -65,7 +82,7 @@ In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`.
 4. Open [Pages](https://robmar-net.github.io/furigana/) in a fresh tab. Check the version and run the commands below in a new directory, substituting the published tag. Both files must match the release checksum and `cmp` must succeed. Try the sample, paste source, check **Public URL** and copy the result on desktop and phone. Document any browser restrictions. The release check is complete only after verification.
 
 ```sh
-tag=v0.2.1
+tag=v0.3.0
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL https://robmar-net.github.io/furigana/ -o pages.html

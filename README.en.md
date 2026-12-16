@@ -13,10 +13,12 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 **Choose English → Try a sample → Add furigana.** Both dictionaries are built in. You can try the editor without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)
 
 1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
-2. Select **Add furigana**. For a place with several readings, choose a suggested reading or enter your own for that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
+2. Select **Add furigana**. For a word or place with several readings, choose a suggested reading or enter your own for that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
 3. Choose **View result → Copy HTML**. Paste back into the same editing tab, check the preview and save. Keep the original until you reopen the post and check the markup.
 
 Return later with the current source and choose **Edit existing** or **Remove generated**. Only recognized `furigana-auto` readings belong to the tool. A missing class protects the annotation. A public URL is for selecting a single passage.
+
+**Taking a break?** On the review screen choose **Save review file**. Reopen `furigana-private-review.json` with **Open review file** in the same editor version. It contains the full, unencrypted source. Keep it private. Only the optional request TXT is intended for a chat.
 
 **Before sharing with AI** — An older request TXT may include text between Hatena’s `>|` and `|<` markers. Reopen the original in v0.1.1 or later, select the notation format and create a fresh request. Check it before sharing.
 

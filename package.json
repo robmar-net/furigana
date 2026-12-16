@@ -1,6 +1,6 @@
 {
   "name": "furigana",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "author": "robmar / Robert Maron",
@@ -15,6 +15,7 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:corpus": "node test/corpus.js",
     "test:browser": "node test/reader.browser.js && node test/operator.browser.js && node test/omission.browser.js && node test/publishing.browser.js",
+    "test:local": "node src/local/build.js && node test/local-browser.js",
     "test:clean": "node test/clean-install.js"
   },
   "dependencies": {

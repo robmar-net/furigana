@@ -54,3 +54,18 @@ test('単一ファイル版から案内し、旧版と配布手順を区別す�
    assert(doc.includes('v0.1.1')&&doc.includes('>|')&&doc.includes('TXT'))
  }
 })
+
+test('単一ファイル版の全ブラウザー試験をビルド後に実行し、版と手順をそろえる',()=>{
+ const pkg=JSON.parse(text('package.json')),lock=JSON.parse(text('package-lock.json'))
+ assert.equal(pkg.scripts['test:local'],'node src/local/build.js && node test/local-browser.js')
+ assert(pkg.scripts['test:browser'].includes('test/publishing.browser.js'))
+ assert.equal(pkg.version,lock.version)
+ assert.equal(pkg.version,lock.packages[''].version)
+ for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
+   const doc=text(page)
+   const ja=page.endsWith('-ja.md')||page==='README.md'
+   for(const phrase of ['furigana-private-review.json',ja?'確認ファイルを開く':'Open review file',ja?'確認ファイルを保存':'Save review file',ja?'暗号化':'unencrypted'])assert(doc.includes(phrase),page+' '+phrase)
+   assert.doesNotMatch(doc,/Closing the tab ends the session|タブを閉じると作業中の内容は消えます/)
+   if(page.startsWith('docs/'))for(const phrase of ['npm run test:local','32 MB','10,000','4 MB','2 MB','[f:id:','辛い','人気','最中','もなか','WEBKIT_EXECUTABLE','CHROMIUM_EXECUTABLE'])assert(doc.includes(phrase),phrase)
+ }
+})

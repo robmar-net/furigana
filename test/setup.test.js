@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {zipSync} from 'fflate'
+import {dictionary} from '../src/assets.js'
 import {ensureDictionary} from '../src/setup.js'
 
 test('辞書の検証・中断からの再試行・オフライン再利用',async()=>{
@@ -25,4 +26,27 @@ test('辞書の検証・中断からの再試行・オフライン再利用',asy
   const bad={...meta,bytes:invalid.length,sha:createHash('sha256').update(invalid).digest('hex')}
   await assert.rejects(ensureDictionary(dir,bad,async()=>invalid),/member/)
   await ensureDictionary(dir,meta,fail)
+})
+
+test('辞書 API の制限時だけ同じ配布ファイルを試し、内容の検証は省略しない',async t=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'furi-mirror-'))
+  const release='https://github.com/lindera/lindera/releases/download/v7.4.2/'+dictionary.name
+  const calls=[]
+  let status
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url)
+    if(url===dictionary.url)return new Response('',{status})
+    assert.equal(url,release)
+    return {ok:true,url,body:new Response('invalid').body}
+  })
+  for(status of [403,429]){
+    calls.length=0
+    await assert.rejects(ensureDictionary(dir),/digest mismatch/)
+    assert.deepEqual(calls,[dictionary.url,release])
+    await assert.rejects(readFile(path.join(dir,dictionary.name)),{code:'ENOENT'})
+  }
+  status=404
+  calls.length=0
+  await assert.rejects(ensureDictionary(dir),/HTTP 404/)
+  assert.deepEqual(calls,[dictionary.url])
 })

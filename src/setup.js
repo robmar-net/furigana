@@ -10,7 +10,13 @@ export const cache=join(home,'workspace','assets')
 
 async function fetchArchive(asset) {
   console.error('辞書をダウンロード中 / Downloading dictionary · '+asset.bytes+' bytes')
-  const response=await fetch(asset.url,{headers:{Accept:'application/octet-stream'},signal:AbortSignal.timeout(180000)})
+  const options={headers:{Accept:'application/octet-stream'},signal:AbortSignal.timeout(180000)}
+  let response=await fetch(asset.url,options)
+  // 共有ランナーで API が制限された場合も、同じ版の公開 ZIP を同じ検証に通す。
+  if(asset===dictionary&&(response.status===403||response.status===429)){
+    await response.body?.cancel()
+    response=await fetch('https://github.com/lindera/lindera/releases/download/v7.4.2/'+asset.name,options)
+  }
   if(!response.ok || !response.url.startsWith('https://'))throw Error('dictionary HTTP '+response.status)
   const data=new Uint8Array(asset.bytes)
   let length=0

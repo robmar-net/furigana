@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#1f3330;--muted:#526660;--green:#115646;--pale:#eaf3ed;--line:#d5ddd6;--orange:#9a4120;--paper:#f7f6f0;--serif:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif}
+:root{--ink:#1f3330;--muted:#526660;--green:#115646;--pale:#eaf3ed;--line:#d5ddd6;--control:#607d73;--orange:#9a4120;--paper:#f7f6f0;--serif:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif}
 body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,"Hiragino Sans",Meiryo,sans-serif;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 .frame{max-width:65rem;margin:auto;padding-inline:clamp(1rem,4vw,2.4rem)}
@@ -12,7 +12,7 @@ header{border-bottom:1px solid var(--line)}
 .seal{display:grid;font-size:1.28rem;line-height:1;width:2.22rem;height:2.46rem;text-align:center;align-content:center;gap:2px;border:1.6px solid currentColor;border-radius:.32rem}
 .seal small{font:700 .62rem/1 system-ui;color:var(--orange)}
 .language{gap:.15rem}
-button,input,textarea,select{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #acbdb5;background:white;border-radius:.48rem;padding:.58rem .85rem}
+button,input,textarea,select{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid var(--control);background:white;border-radius:.48rem;padding:.58rem .85rem}
 button,select,summary{cursor:pointer;min-height:44px}
 button{color:var(--green);font-size:.93rem;font-weight:600;line-height:1.45;min-width:44px;transition:background .12s}
 button:hover,select:hover{background-color:var(--pale)}
@@ -71,9 +71,11 @@ summary{font-weight:600;color:var(--green);line-height:2.75}
 #passages,#queue,#line,#custom,#reading{display:block;width:100%;margin:.5rem 0 .9rem}
 .layout{display:grid;gap:1rem;margin:1rem 0}
 .layout .card{margin:0}
-#preview{font:1.23rem/2.5 var(--serif);max-height:58vh;overflow:auto;white-space:pre-wrap;padding:.6rem .25rem}
-#preview button{background:transparent;padding:.1rem .18rem;font:inherit;line-height:1.6;border:0;border-bottom:2px dotted #81a99b;border-radius:.15rem}
+#skipPreview:not(:focus){position:absolute;clip-path:inset(50%);pointer-events:none}
+#preview{font:1.23rem/2.5 var(--serif);max-height:58vh;overflow:auto;white-space:pre-wrap;padding:.6rem .5rem}
+#preview button{background:transparent;padding:.1rem .18rem;font:inherit;line-height:1.6;border:0;border-bottom:2px dotted var(--control);border-radius:.15rem}
 #preview button:hover,#preview button[aria-pressed=true]{background:var(--pale);border-bottom-style:solid}
+#preview button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
 #preview button.risk{background:#fff1df;color:#803613;border-bottom-color:currentColor}
 #preview .locked{color:var(--muted)}
 #context,#suggestion{font:1.16rem/1.8 var(--serif);color:var(--ink)}

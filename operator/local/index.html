@@ -48,7 +48,9 @@
   <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
  </section>
  <section id="work" hidden>
-  <div class="row spread"><h1 data-t="reviewTitle" tabindex="-1"></h1><button id="original" class="link" data-t="original"></button></div>
+  <div class="row spread"><h1 data-t="reviewTitle" tabindex="-1"></h1>
+   <button id="skipPreview" class="primary" data-t="skipPreview" hidden></button>
+   <button id="original" class="link" data-t="original"></button></div>
   <p data-t="reviewInfo"></p>
   <p id="warnings" class="hint"></p>
   <div id="workSkipped" class="inset omissions" hidden></div>
@@ -58,12 +60,19 @@
     <div id="preview" lang="ja"></div>
    </section>
    <section class="card decisions"><div class="row spread"><h2 data-t="check"></h2><span id="count" role="status"></span></div>
-    <select id="queue" data-label="check"></select>
+    <select id="queue" aria-describedby="context readingInfo kind" data-label="check"></select>
     <div id="inspector">
      <p id="kind" class="hint"></p><p id="context" lang="ja"></p><p id="suggestion" lang="ja"></p>
+     <span id="readingInfo" hidden></span>
      <div class="row" id="candidates" role="group" data-label="alternatives" hidden></div>
-     <div id="fields"><label for="reading" data-t="reading"></label><input id="reading" lang="ja" autocomplete="off" spellcheck="false"></div>
-     <div class="row"><button id="use" class="primary" data-t="accept"></button><button id="ack" data-t="ack"></button><button id="save" data-t="save"></button><button id="keep" data-t="keep"></button><button id="omit" data-t="omit"></button></div>
+     <div id="fields"><label for="reading" data-t="reading"></label><input id="reading" aria-describedby="context readingInfo kind" lang="ja" autocomplete="off" spellcheck="false"></div>
+     <div class="row">
+      <button id="use" aria-describedby="context readingInfo kind" class="primary" data-t="accept"></button>
+      <button id="ack" aria-describedby="context readingInfo kind" data-t="ack"></button>
+      <button id="save" aria-describedby="context readingInfo kind" data-t="save"></button>
+      <button id="keep" aria-describedby="context readingInfo kind" data-t="keep"></button>
+      <button id="omit" aria-describedby="context readingInfo kind" data-t="omit"></button>
+     </div>
     </div>
     <p id="resolved" data-t="resolved"></p>
     <button class="link" id="pending" data-t="pending"></button><button id="batch"></button>

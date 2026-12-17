@@ -16,6 +16,7 @@ const worker=`self.onmessage=({data})=>{
  if(text[0]==='失'&&self.seen)return postMessage({id,error:'analysis'})
  if(text[0]==='失')self.seen=true
  if(text.some(line=>line.includes("秘密")))throw Error("保護範囲の混入")
+ if(text[0]==='警告だけ')return postMessage({id,value:{spans:[],guards:[],warnings:[{line:0,kind:'baseline'}],analyzers:['test']}})
  const spans=[{line:0,start:0,end:1,word:text[0][0],reading:'えき'}]
  const value={spans,guards:text[0]==='駅'?[[1,1]]:[],warnings:[],analyzers:['test']}
  setTimeout(()=>postMessage({id,value}),text[0]==='遅'?400:0)
@@ -229,6 +230,17 @@ try{
  assert.equal(await el('source').inputValue(),'失')
  await click('resume')
  assert(await el('next').isEnabled())
+ await click('backSource')
+ await el('source').fill('警告だけ')
+ await click('add')
+ await click('confirm')
+ await el('ack').waitFor()
+ await page.keyboard.press('Tab')
+ await page.keyboard.press('Enter')
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'ack')
+ assert.equal(await page.getByRole('button',{name:'Acknowledge',description:/警告だけ.*Analysis was incomplete/}).count(),1)
+ await page.keyboard.press('Enter')
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'next')
  await page.goto(pathToFileURL(resolve('preview/index.html')).href)
  assert((await page.locator('main').innerText()).length>80)
  assert.deepEqual(errors,[])

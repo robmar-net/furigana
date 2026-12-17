@@ -365,6 +365,7 @@ function preview(){
      p.append(chars.slice(cursor,r.start).join(''))
      const b=document.createElement('button')
      b.type='button'
+     b.setAttribute('aria-pressed','false')
      b.dataset.range=line+':'+r.start
      b.classList.toggle('risk',pending.has(b.dataset.range))
      if(r.reading){
@@ -403,16 +404,29 @@ function info(){
    const label=i.source==='warning'?t('warning'):i.row[2]+' · '+i.before+(i.source==='ai'?' → '+i.row[3]:'')
    list.add(new Option((index+1)+'. '+label,String(index)))
  }
+ show('skipPreview',session.remaining>0)
  show('queue',session.remaining>1)
  show('pending',session.remaining>1||session.remaining===1&&!selected?.row)
  show('aiOpen',session.job.spans.length>0)
+}
+function highlight(item){
+ const box=el('preview')
+ box.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+ if(!item||item.source==='warning')return
+ const word=box.querySelector('button[data-range="'+item.line+':'+item.start+'"]')
+ if(!word)return
+ word.setAttribute('aria-pressed','true')
+ // ページ全体や入力欄を動かさず、プレビュー内だけで対象を表示する。
+ const panel=box.getBoundingClientRect(),rect=word.getBoundingClientRect()
+ if(rect.top<panel.top||rect.bottom>panel.bottom)
+   box.scrollTop+=rect.top-panel.top+(rect.height-panel.height)/2
 }
 function inspect(item,preserve=false){
  selected=item
  el('queue').value=String(session.items.indexOf(item))
  show('inspector',!!item)
  show('resolved',!item)
- for(const b of el('preview').querySelectorAll('button'))b.setAttribute('aria-pressed',String(!!item&&b.dataset.range===item.line+':'+item.start))
+ highlight(item)
  show('pending',session.remaining>1||session.remaining===1&&!session.items.includes(item))
  if(!item)return
  const warning=item.source==='warning',ai=item.source==='ai'
@@ -430,13 +444,21 @@ function inspect(item,preserve=false){
  if(item.merged)reasons.push(t('merged'),item.ambiguities.map(p=>p.word).join('、'))
  set('kind',warning?t('warning'):reasons.join(' · ')||t('current'))
  set('keep',t(item.merged?'split':'keep'))
- set('suggestion',ai?item.before+' → '+(item.row[3]==='?'?t('omitLabel'):item.row[3]):item.ambiguities?item.before:'')
+ const proposal=ai?(item.row[3]==='?'?t('omitLabel'):item.row[3]):''
+ set('suggestion',ai?item.before+' → '+proposal:item.ambiguities?item.before:'')
+ // 矢印を読み上げない環境でも、元の読みと提案を区別できるようにする。
+ const before=item.before??item.reading
+ const current=before==='?'?t('unknown'):before||t('omitLabel')
+ const detail=[t('beforeReading').replace('{reading}',current)]
+ if(ai)detail.push(t('proposedReading').replace('{reading}',proposal))
+ set('readingInfo',warning?'':detail.join(' '))
  const choices=el('candidates')
  choices.replaceChildren()
  for(const reading of item.candidates||[]){
    const button=document.createElement('button')
    button.type='button'
    button.lang='ja'
+   button.setAttribute('aria-describedby',el('reading').getAttribute('aria-describedby'))
    button.textContent=reading
    button.onclick=()=>{
      try{session.choose(item,'custom:'+reading);changed()}
@@ -459,9 +481,17 @@ function draw(){
  inspect(session.items.find(i=>i.action==='pending'))
 }
 el('queue').onchange=()=>inspect(session.items[Number(value('queue'))])
+click('skipPreview',()=>{
+ const first=session.items.find(i=>i.action==='pending')
+ inspect(first,selected===first)
+ if(!el('queue').hidden)el('queue').focus()
+ else if(!el('candidates').hidden)el('candidates').firstElementChild.focus()
+ else focusDecision()
+})
 click('pending',()=>{
  const pending=session.items.filter(i=>i.action==='pending')
  inspect(pending[(pending.indexOf(selected)+1)%pending.length])
+ focusDecision()
 })
 function changed(){
  const wasOpen=!!transfer

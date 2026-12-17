@@ -39,6 +39,12 @@ In the first Pages test (v0.2.1, 16 December 2026), **Public URL** offered 20 pl
 
 In **Markdown or Hatena notation**, the editor preserves a recognized Fotolife tag such as `[f:id:sample:20260101000000j:plain]` and checks ordinary text on either side. It leaves unsupported markup alone. Check the original line numbers shown for skipped lines. Some lines have no excerpt to avoid revealing protected text. Compare them with your source before publishing.
 
+### Review with the keyboard
+
+When **Check the readings** opens with pending items, press **Tab**, then **Enter** on **Skip to pending items**. With several items, use the queue to select an occurrence. With one item, the shortcut takes you to its first choice, reading field or acknowledgement. To visit individual words, tab past the shortcut instead.
+
+The preview follows your selection. The controls include a short description for screen readers with the surrounding text, current reading, any proposed change and the reason for checking. After a decision, focus moves to the next reading field or warning. Use **Shift+Tab** from the field to reach its suggested readings. Once the queue is empty, focus moves to **View result**.
+
 ### Readings that depend on context
 
 Choose by meaning. In 辛い唐辛子, select からい. In 仕事が辛い, keep つらい. 人気 can mean ひとけ in 人気のない夜道 or にんき in 人気のある歌手. The editor asks about each occurrence when its dictionary lists several readings for a matching common noun or adjective. Check names and unmarked words too.
@@ -82,7 +88,7 @@ In a fresh checkout run `npm ci`, `npm run setup` and `node src/local/build.js`.
 4. Open [Pages](https://robmar-net.github.io/furigana/) in a fresh tab. Check the version and run the commands below in a new directory, substituting the published tag. Both files must match the release checksum and `cmp` must succeed. Try the sample, paste source, check **Public URL** and copy the result on desktop and phone. Document any browser restrictions. The release check is complete only after verification.
 
 ```sh
-tag=v0.3.0
+tag=v0.3.1
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL https://robmar-net.github.io/furigana/ -o pages.html

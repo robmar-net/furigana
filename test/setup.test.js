@@ -28,7 +28,7 @@ test('辞書の検証・中断からの再試行・オフライン再利用',asy
   await ensureDictionary(dir,meta,fail)
 })
 
-test('辞書 API の制限時だけ同じ配布ファイルを試し、内容の検証は省略しない',async t=>{
+test('辞書 API の制限や一時障害で同じ配布ファイルを試し、内容の検証は省略しない',async t=>{
   const dir=await mkdtemp(path.join(os.tmpdir(),'furi-mirror-'))
   const release='https://github.com/lindera/lindera/releases/download/v7.4.2/'+dictionary.name
   const calls=[]
@@ -39,7 +39,7 @@ test('辞書 API の制限時だけ同じ配布ファイルを試し、内容の
     assert.equal(url,release)
     return {ok:true,url,body:new Response('invalid').body}
   })
-  for(status of [403,429]){
+  for(status of [403,429,500,502,503,504]){
     calls.length=0
     await assert.rejects(ensureDictionary(dir),/digest mismatch/)
     assert.deepEqual(calls,[dictionary.url,release])
@@ -49,4 +49,18 @@ test('辞書 API の制限時だけ同じ配布ファイルを試し、内容の
   calls.length=0
   await assert.rejects(ensureDictionary(dir),/HTTP 404/)
   assert.deepEqual(calls,[dictionary.url])
+})
+
+test('配布先の一時障害が続けば再試行を打ち切り、辞書を保存しない',async t=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'furi-unavailable-'))
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async (url,{signal})=>{
+    calls.push({url,signal})
+    return new Response('',{status:url===dictionary.url?403:504})
+  })
+  await assert.rejects(ensureDictionary(dir),/HTTP 504/)
+  assert.equal(calls.length,4)
+  assert.equal(new Set(calls.map(c=>c.signal)).size,1)
+  assert.ok(calls.slice(1).every(c=>c.url==='https://github.com/lindera/lindera/releases/download/v7.4.2/'+dictionary.name))
+  await assert.rejects(readFile(path.join(dir,dictionary.name)),{code:'ENOENT'})
 })

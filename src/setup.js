@@ -1,6 +1,7 @@
 import {mkdir,readFile,writeFile,rename,stat} from 'node:fs/promises'
 import {createHash,randomUUID} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
+import {setTimeout as delay} from 'node:timers/promises'
 import {join,resolve} from 'node:path'
 import {unzipSync} from 'fflate'
 import {dictionary} from './assets.js'
@@ -12,10 +13,17 @@ async function fetchArchive(asset) {
   console.error('辞書をダウンロード中 / Downloading dictionary · '+asset.bytes+' bytes')
   const options={headers:{Accept:'application/octet-stream'},signal:AbortSignal.timeout(180000)}
   let response=await fetch(asset.url,options)
-  // 共有ランナーで API が制限された場合も、同じ版の公開 ZIP を同じ検証に通す。
-  if(asset===dictionary&&(response.status===403||response.status===429)){
-    await response.body?.cancel()
-    response=await fetch('https://github.com/lindera/lindera/releases/download/v7.4.2/'+asset.name,options)
+  // API の制限・一時障害時も同じ版の公開 ZIP を同じ検証に通す。
+  const transient=[500,502,503,504]
+  if(asset===dictionary&&[403,429,...transient].includes(response.status)){
+    const release='https://github.com/lindera/lindera/releases/download/v7.4.2/'+asset.name
+    // 配布先でも一時障害が起きたときだけ、全体の制限時間内で再試行する。
+    for(const wait of [0,1000,2000]){
+      await response.body?.cancel()
+      if(wait)await delay(wait,undefined,{signal:options.signal})
+      response=await fetch(release,options)
+      if(!transient.includes(response.status))break
+    }
   }
   if(!response.ok || !response.url.startsWith('https://'))throw Error('dictionary HTTP '+response.status)
   const data=new Uint8Array(asset.bytes)

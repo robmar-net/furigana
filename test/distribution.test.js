@@ -69,3 +69,15 @@ test('単一ファイル版の全ブラウザー試験をビルド後に実行�
    if(page.startsWith('docs/'))for(const phrase of ['npm run test:local','32 MB','10,000','4 MB','2 MB','[f:id:','辛い','人気','最中','もなか','WEBKIT_EXECUTABLE','CHROMIUM_EXECUTABLE'])assert(doc.includes(phrase),phrase)
  }
 })
+
+test('CI は両 Node 系列で監査・辞書・両ブラウザー試験・新規導入を確認する',()=>{
+ const workflow=text('.github/workflows/ci.yml')
+ assert.match(workflow,/node: \['22\.13\.0', '24\.x'\]/)
+ for(const check of ['npm ci','npm audit --audit-level=high','npm run setup','npm test','npm run test:corpus','npm run test:browser','npm run test:local','npm run test:clean']){
+   assert(workflow.includes('run: '+check+'\n')||check==='npm ci'&&workflow.includes('run: npm ci '),check)
+ }
+ for(const name of ['chromium','webkit'])assert(workflow.includes(name+'.executablePath()'))
+ assert.match(workflow,/\.cache\/ms-playwright/)
+ assert.match(workflow,/steps\.dictionary\.outputs\.sha/)
+ assert.doesNotMatch(workflow,/pull_request_target|continue-on-error|contents: write/)
+})

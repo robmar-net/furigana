@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#1f3330;--muted:#526660;--green:#115646;--pale:#eaf3ed;--line:#d5ddd6;--control:#607d73;--orange:#9a4120;--paper:#f7f6f0;--serif:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif}
+:root{--ink:#1f3330;--muted:#526660;--green:#115646;--pale:#eaf3ed;--line:#d5ddd6;--control:#5b786e;--orange:#9a4120;--paper:#f7f6f0;--serif:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif}
 body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,"Hiragino Sans",Meiryo,sans-serif;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 .frame{max-width:65rem;margin:auto;padding-inline:clamp(1rem,4vw,2.4rem)}

@@ -1,6 +1,8 @@
 import {dictionary} from './assets.js'
 import {compareOffsets,splitSource,han,agreements} from './offsets.js'
 
+const digits=/^[0-9０-９]+$/u
+
 // 解析器の読み込み方だけを環境ごとに変える。
 export function analyzeText(text,locked,{base,comparison},inspect){
  const spans=[],guards=[],warnings=[]
@@ -15,11 +17,20 @@ export function analyzeText(text,locked,{base,comparison},inspect){
    try{other=compareOffsets(s,comparison.tokenize(s),paired)}
    catch{paired?.clear();warnings.push({line,kind:'comparison'});other=new Map()}
    const bounds=[spans.length]
-   for(const [i,t] of tokens.entries()){
-     const {start,end,word,reading}=t
-     if(han.test(word))spans.push({start,end,word,reading,line})
-     else if(/^[0-9０-９]+$/u.test(word)&&han.test(tokens[i+1]?.word||''))spans.push({start,end,word,reading:'-',line})
-     bounds.push(spans.length)
+   for(let i=0;i<tokens.length;i++){
+     const t=tokens[i]
+     if(han.test(t.word)){
+       spans.push({start:t.start,end:t.end,word:t.word,reading:t.reading,line})
+       bounds.push(spans.length)
+     }else if(digits.test(t.word)){
+       let k=i+1
+       while(k<tokens.length&&digits.test(tokens[k].word)&&tokens[k].start===tokens[k-1].end)k++
+       if(k<tokens.length&&tokens[k].start===tokens[k-1].end&&han.test(tokens[k].word)){
+         spans.push({start:t.start,end:tokens[k-1].end,word:tokens.slice(i,k).map(x=>x.word).join(''),reading:'-',line})
+       }
+       for(let m=i;m<k;m++)bounds.push(spans.length)
+       i=k-1
+     }else bounds.push(spans.length)
    }
    inspect?.({tokens,details,bounds,paired})
    for(const [i,j] of agreements(tokens,other)){

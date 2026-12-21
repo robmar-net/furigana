@@ -46,6 +46,7 @@ export async function loadAssets(read=readFile){
  const licenses=[
    ['Furigana • robmar / Robert Maron','LICENSE'],
    ['@patdx/kuromoji 1.0.4 • Takuya Asano and contributors • bundled and adapted for inline loading','node_modules/@patdx/kuromoji/LICENSE-2.0.txt'],
+   ['doublearray 0.0.2 (vendored in @patdx/kuromoji) • Takuya Asano','docs/notices/doublearray-license.txt'],
    ['MeCab-IPADIC 2.7.0-20070801 via kuromoji 0.1.2 • NAIST','node_modules/kuromoji/NOTICE.md'],
    ['fflate 0.8.3','node_modules/fflate/LICENSE'],
    ['lindera-wasm 7.4.2','node_modules/lindera-wasm/LICENSE'],

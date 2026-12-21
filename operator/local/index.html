@@ -31,11 +31,12 @@
     <div class="row"><input type="url" id="url" placeholder="https://…hatenablog.com/entry/…"><button id="fetch" data-t="fetch"></button></div>
    </div>
    <div id="selection" class="inset" hidden><label for="passages" data-t="pick"></label><select id="passages"></select><button id="insert" data-t="insert"></button></div>
-   <textarea id="source" lang="ja" rows="6" spellcheck="false" data-ph="paste"></textarea>
+   <textarea id="source" lang="ja" rows="6" autocomplete="off" spellcheck="false" data-ph="paste"></textarea>
    <div class="row spread"><div class="row"><label for="mode" data-t="mode"></label><select id="mode">
     <option value="html" data-t="html"></option><option value="notation" data-t="notation"></option>
     <option value="passage" data-t="passage"></option></select></div><output id="length" for="source"></output></div>
    <p class="hint" id="modeHelp"></p>
+   <div id="notationHint" class="inset row spread" role="status" hidden><span data-t="notationDetected"></span><button type="button" id="switchNotation" class="minor" data-t="switchNotation"></button></div>
    <div id="startSkipped" class="inset omissions" hidden></div>
    <div class="actions"><button id="add" class="primary" data-t="add"></button><button id="edit" data-t="edit"></button><button id="remove" class="danger" data-t="remove"></button></div>
    <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button id="cancel" data-t="cancel"></button></div>
@@ -84,7 +85,7 @@
     <label for="prompt" data-t="instructions"></label><textarea id="prompt" rows="3" readonly></textarea>
     <div class="row"><button id="copyPrompt" data-t="copyPrompt"></button><button id="download" data-t="download"></button></div>
     <details><summary data-t="sharing"></summary><textarea id="request" rows="7" readonly data-label="sharing"></textarea></details>
-    <label for="response" data-t="reply"></label><textarea id="response" rows="3" spellcheck="false" data-ph="replyHint"></textarea>
+    <label for="response" data-t="reply"></label><textarea id="response" rows="3" autocomplete="off" spellcheck="false" data-ph="replyHint"></textarea>
     <div class="row"><button id="openReply" data-t="openReply"></button><input type="file" id="replyFile" accept=".txt,.json" hidden><button id="apply" data-t="apply"></button></div>
    </div>
   </section>
@@ -98,7 +99,7 @@
  <section id="done" hidden>
   <h1 id="outputTitle" tabindex="-1"></h1><p id="destination"></p>
   <div class="card"><label for="result" id="resultLabel"></label>
-   <textarea id="result" rows="10" readonly spellcheck="false" lang="ja"></textarea>
+   <textarea id="result" rows="10" readonly autocomplete="off" spellcheck="false" lang="ja"></textarea>
    <p id="finalWarning" class="hint"></p>
    <div id="doneSkipped" class="inset omissions" hidden></div>
    <div class="row spread"><button id="backReview" data-t="backReview"></button><div class="row"><button id="saveResult" data-t="saveResult"></button><button id="copy" class="primary" data-t="copy"></button></div></div>
@@ -110,7 +111,7 @@
 </main>
 <dialog id="modal"><h2 id="modalTitle"></h2><p id="modalInfo"></p>
  <textarea id="clean" rows="9" readonly data-label="original"></textarea>
- <div id="manualFields" hidden><label for="line" data-t="line"></label><select id="line"></select><label for="segment" data-t="range"></label><textarea id="segment" rows="4" readonly></textarea><label for="custom" data-t="reading"></label><input id="custom" lang="ja"></div>
+ <div id="manualFields" hidden><label for="line" data-t="line"></label><select id="line"></select><label for="segment" data-t="range"></label><textarea id="segment" rows="4" readonly></textarea><label for="custom" data-t="reading"></label><input id="custom" lang="ja" autocomplete="off" spellcheck="false"></div>
  <p role="alert" id="modalError"></p>
  <div class="row"><button id="close" data-t="close"></button><button id="saveOriginal" data-t="saveOriginal"></button><button id="confirm" class="primary"></button></div>
 </dialog>

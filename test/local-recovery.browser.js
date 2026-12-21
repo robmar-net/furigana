@@ -7,7 +7,7 @@ import {chromium,webkit} from 'playwright'
 const html=pathToFileURL(resolve('out/furigana.html')).href
 const owned='<ruby class="furigana-auto">駅<rt>えき</rt></ruby>'
 const cases=[
- ['html','add','\uFEFF<p>辛い唐辛子。仕事が辛い。雨</p>\r\n<pre>秘密</pre>\r'],
+ ['html','add','\uFEFF<p>辛い唐辛子。仕事が辛い。明日</p>\r\n<pre>秘密</pre>\r'],
  ['notation','add','# 見出し\n[f:id:sample:20260101000000j:plain]人気のない夜道。人気のある歌手。'],
  ['passage','add','人気。'.repeat(291)],
  ['html','edit','<ruby>澪<rt>みお</rt></ruby>'+owned]
@@ -49,11 +49,13 @@ for(const type of [chromium,webkit]){
            await el('aiPanel').waitFor()
            const txt=await el('request').inputValue()
            assert.doesNotMatch(txt,/秘密|private-review/)
-           const rows=[[3,3,'仕事','おしごと'],[4,4,'辛い','からい']]
+           // 保護語「仕事」は除外され、未保護の「明日」だけが一括承認の対象になる。
+           const rows=[[3,3,'仕事','おしごと'],[4,4,'辛い','からい'],[5,5,'明日','あす']]
            await el('response').fill(JSON.stringify([txt.match(/L1-[a-f0-9]+/)[0],txt.trim().slice(-20),rows]))
            await click('apply')
            await el('aiPanel').waitFor({state:'hidden'})
            assert(await el('batch').isVisible())
+           assert.match(await el('batch').innerText(),/\(1\)/)
          }
          if(index===1)await click('omit')
          if(index===2){
@@ -78,7 +80,7 @@ for(const type of [chromium,webkit]){
          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
        }
        const data=await save()
-       assert.equal(JSON.parse(data)[4],raw)
+       assert.equal(JSON.parse(data)[4],raw.replace(/^\uFEFF/,''))
        assert(!data.includes('みかくてい'))
        const state=[await el('queue').locator('option').allTextContents(),await el('batch').isVisible(),await el('next').isDisabled()]
        if(restoring){

@@ -109,3 +109,48 @@ test('品詞と活用形と原形の一致する普通名詞と形容詞だけ�
  }
  for(const pos_detail_1 of ['固有名詞','接尾','数'])assert.equal(commonEvidence({...token,pos:'名詞',pos_detail_1},{}),undefined)
 })
+
+test('漢字の直前に連続する数字トークンを 1 つにまとめ、bounds と agreements の整合を保つ',()=>{
+ const digitSplit=s=>Array.from(s).map(ch=>({
+   surface_form:ch,
+   reading:{'１':'イチ','２':'ニ','1':'イチ','2':'ニ','人':'ニン','駅':'エキ'}[ch]||'ノ',
+   pronunciation:{'１':'イチ','２':'ニ','1':'イチ','2':'ニ','人':'ニン','駅':'エキ'}[ch]||'ノ'
+ }))
+ const comparison={tokenize:s=>{
+   if(s==='１２人')return [{byteStart:0,byteEnd:6,surface:'１２',isUnknown:false,details:{9:'イチニ'}},{byteStart:6,byteEnd:9,surface:'人',isUnknown:false,details:{9:'ニン'}}]
+   if(s==='12人')return [{byteStart:0,byteEnd:2,surface:'12',isUnknown:false,details:{9:'イチニ'}},{byteStart:2,byteEnd:5,surface:'人',isUnknown:false,details:{9:'ニン'}}]
+   return []
+ }}
+ const inspected=[]
+ const full=analyzeText(['１２人'],[],{base:{tokenize:digitSplit},comparison},info=>inspected.push(info))
+ assert.deepEqual(full.spans,[
+   {start:0,end:2,word:'１２',reading:'-',line:0,supported:true},
+   {start:2,end:3,word:'人',reading:'にん',line:0,supported:true}
+ ])
+ assert.deepEqual(full.guards,[[1,1],[2,2]])
+ assert.equal(inspected.length,1)
+ assert.equal(inspected[0].bounds.length,inspected[0].tokens.length+1)
+
+ const ascii=analyzeText(['12人'],[],{base:{tokenize:digitSplit},comparison},info=>{
+   assert.equal(info.bounds.length,info.tokens.length+1)
+ })
+ assert.deepEqual(ascii.spans,[
+   {start:0,end:2,word:'12',reading:'-',line:0,supported:true},
+   {start:2,end:3,word:'人',reading:'にん',line:0,supported:true}
+ ])
+ assert.deepEqual(ascii.guards,[[1,1],[2,2]])
+
+ const none=analyzeText(['１２のみ'],[],{base:{tokenize:digitSplit},comparison:{tokenize:()=>[]}})
+ assert.deepEqual(none.spans,[])
+
+ // 漢字に隣接しない数字や空白を挟んだ数字は span にしない。
+ const separated=analyzeText(['１ ２人','１２ 人','１２のみ駅'],[],{base:{tokenize:digitSplit},comparison:{tokenize:()=>[]}},info=>{
+   assert.equal(info.bounds.length,info.tokens.length+1)
+ })
+ assert.deepEqual(separated.spans,[
+   {start:2,end:3,word:'２',reading:'-',line:0},
+   {start:3,end:4,word:'人',reading:'にん',line:0},
+   {start:3,end:4,word:'人',reading:'にん',line:1},
+   {start:4,end:5,word:'駅',reading:'えき',line:2}
+ ])
+})

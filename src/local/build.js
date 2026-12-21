@@ -1,14 +1,16 @@
 import {createHash,randomUUID} from 'node:crypto'
-import {constants} from 'node:fs'
-import {mkdir,readFile,writeFile,rename,copyFile,lstat} from 'node:fs/promises'
+import {mkdir,readFile,writeFile,rename,lstat,unlink} from 'node:fs/promises'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {build} from 'esbuild'
+import {parse} from 'parse5'
 import {loadAssets} from './assets.js'
 
 const digest=data=>createHash('sha256').update(data).digest('hex')
 const text=file=>readFile(file,'utf8')
 const fields=['VERSION','APP','STYLE','ENGINE','ASSETS','TOGGLE','NOTICES']
+const scriptFields=new Set(['APP','ENGINE','ASSETS','TOGGLE','NOTICES'])
+const externalTags=new Set(['link','iframe','img','object','embed','video','audio','base','form'])
 
 // バンドルに含められるソースを制限し、旧版の自動起動を防ぐ。
 export function checkInput(path){
@@ -26,13 +28,52 @@ async function bundle(entry){
  return outputFiles[0].text
 }
 
+function inspectTree(root){
+ let styles=0,scripts=0,csp=false
+ const stack=[root]
+ while(stack.length){
+   const node=stack.pop()
+   const tag=node.tagName?.toLowerCase()
+   const attrs=node.attrs||[]
+   if(externalTags.has(tag))throw Error('external tag')
+   if(tag==='script'){
+     if(attrs.some(a=>a.name.toLowerCase()==='src'))throw Error('external tag')
+     scripts++
+   }
+   if(tag==='meta'&&attrs.some(a=>a.name.toLowerCase()==='http-equiv'&&a.value?.trim().toLowerCase()==='refresh'))throw Error('external tag')
+   if(tag==='style')styles++
+   if(tag==='head'){
+     for(const child of node.childNodes||[]){
+       if(child.tagName?.toLowerCase()==='meta'){
+         const metaAttrs=child.attrs||[]
+         const equiv=metaAttrs.find(a=>a.name.toLowerCase()==='http-equiv')?.value?.trim().toLowerCase()
+         const value=metaAttrs.find(a=>a.name.toLowerCase()==='content')?.value?.trim()
+         if(equiv==='content-security-policy'&&value)csp=true
+       }
+     }
+   }
+   for(const child of node.childNodes||[])stack.push(child)
+   if(node.content)stack.push(node.content)
+ }
+ return {styles,scripts,csp}
+}
 export function pack(template,content){
- if(/<(?:script\b[^>]*\bsrc\s*=|link\b|iframe\b|img\b)/i.test(template))throw Error('external tag')
+ const tpl=inspectTree(parse(template))
  if(!/^v\d+\.\d+\.\d+$/.test(content.VERSION))throw Error('invalid VERSION')
  for(const field of fields){
-   if(!content[field]?.trim()||/<\/script/i.test(content[field])||template.split('/*'+field+'*/').length!==2)throw Error('invalid '+field)
+   const value=content[field]
+   if(typeof value!=='string'||!value.trim()||/<\/script/i.test(value)||template.split('/*'+field+'*/').length!==2)throw Error('invalid '+field)
+   if(field==='STYLE'&&(/<\/style/i.test(value)||/\burl\s*\((?!\s*["']?#)/i.test(value)||/@import\b/i.test(value)||/\bimage-set\s*\(/i.test(value)||/\\/.test(value)))throw Error('invalid STYLE')
+   if(scriptFields.has(field)&&value.includes('<!'+'--'))throw Error('invalid '+field)
  }
- return template.replace(/\/\*([A-Z]+)\*\//g,(match,key)=>content[key]??match)
+ const output=template.replace(/\/\*([A-Z]+)\*\//g,(match,key)=>fields.includes(key)?content[key]:match)
+ const out=inspectTree(parse(output))
+ if(out.styles!==tpl.styles||out.scripts!==tpl.scripts)throw Error('tag mismatch')
+ if(/<!doctype\s+html|<html\b|<head\b/i.test(template)){
+   if(out.styles!==1||out.scripts!==5)throw Error('tag mismatch')
+   if(!out.csp)throw Error('missing csp')
+ }
+ return output
 }
 export async function assemble(){
  const {payload,notices}=await loadAssets()
@@ -49,8 +90,8 @@ export async function assemble(){
  })
 }
 
-// 検証後に切り替え、以前のバージョンがあれば別ファイルに保つ。
-export async function writeEditor(dir='out',make=assemble){
+// 一時ファイルへ書き出して検証後に切り替え、失敗時は一時ファイルを削除する。
+export async function writeEditor(dir='out',make=assemble,move=rename){
  const html=Buffer.from(await make(),'utf8')
  const sha=digest(html)
  await mkdir(dir,{recursive:true})
@@ -62,19 +103,34 @@ export async function writeEditor(dir='out',make=assemble){
  if(old){
    if(!old.isFile())throw Error('output file')
    if(digest(await readFile(path))===sha)return info
-   await copyFile(path,join(dir,'previous-'+randomUUID()+'.html'),constants.COPYFILE_EXCL)
  }
  const staged=path+'.'+randomUUID()+'.tmp'
- await writeFile(staged,html,{flag:'wx'})
- if(digest(await readFile(staged))!==sha)throw Error('write')
- await rename(staged,path)
+ try{
+   await writeFile(staged,html,{flag:'wx'})
+   if(digest(await readFile(staged))!==sha)throw Error('write')
+   await move(staged,path)
+ }catch(e){
+   await unlink(staged).catch(()=>{})
+   throw e
+ }
  return info
 }
+export function parseBuildArgs(argv=process.argv.slice(2)){
+ if(!argv.length)return 'out'
+ if(argv.length===2&&argv[0]==='--out'&&typeof argv[1]==='string'&&argv[1].trim()&&!argv[1].startsWith('-'))return argv[1]
+ throw Error('usage')
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const info=await writeEditor()
- const sums=join('out','SHA256SUMS')
+ const dir=parseBuildArgs()
+ const info=await writeEditor(dir)
+ const sums=join(dir,'SHA256SUMS')
  const staged=sums+'.'+randomUUID()+'.tmp'
- await writeFile(staged,info.sha+'  furigana.html\n',{flag:'wx'})
- await rename(staged,sums)
+ try{
+   await writeFile(staged,info.sha+'  furigana.html\n',{flag:'wx'})
+   await rename(staged,sums)
+ }catch(e){
+   await unlink(staged).catch(()=>{})
+   throw e
+ }
  console.log(info)
 }

@@ -1,5 +1,5 @@
 import {messages} from './messages.js'
-import {notationView,parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
+import {detectNotation,hatenaView,notationView,parseSource,formatRuby,removeGenerated} from '../../src/local/source.js'
 import {sourceFile,passages,fetchPost} from '../../src/local/import.js'
 import {isReview,needsAnalysis,readReview,reviewLimit,saveReview} from '../../src/local/recovery.js'
 import {Session} from '../../src/local/session.js'
@@ -76,6 +76,7 @@ function sourceInfo(changed=true){
  omittedLines('startSkipped',skippedOnStart)
  set('length',Array.from(value('source')).length.toLocaleString(language))
  set('modeHelp',t(value('mode')+'Help'))
+ show('notationHint',value('mode')==='html'&&detectNotation(sourceText()))
 }
 function localize(lang){
  language=lang
@@ -154,6 +155,7 @@ function place(text,mode){
 }
 el('source').oninput=()=>{workingFile=null;sourceTicket++;sourceInfo()}
 el('mode').onchange=()=>{sourceTicket++;sourceInfo()}
+click('switchNotation',()=>{sourceTicket++;el('mode').value='notation';sourceInfo();el('mode').focus()})
 click('example',()=>{sourceTicket++;offerSource('<p>春の海を見に、駅から歩いた。</p>\n<p>四月八日、<ruby>澪<rt>みお</rt></ruby>は東京の日本橋を渡った。</p>','html')})
 click('openUrl',()=>show('urlPanel',el('urlPanel').hidden))
 click('openFile',()=>el('file').click())
@@ -188,11 +190,12 @@ el('file').onchange=async()=>{
  }catch(e){if(id===sourceTicket)status(e.message==='size'?'size':'badSource',true)}
 }
 function pageSource(text,mode){
- return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(mode==='notation'?notationView(text):text)
+ const view=mode==='notation'?notationView(text):mode==='html'?hatenaView(text):text
+ return /<(?:!doctype\s+html|html\b|body\b|article\b[^>]*class\s*=\s*["'][^"']*\bentry\b)/i.test(view)
 }
 function busy(on){
  show('busy',on)
- for(const id of ['source','mode','example','openFile','openUrl','add','edit','remove','fetch','insert','resume','openReview'])el(id).disabled=on
+ for(const id of ['source','mode','switchNotation','example','openFile','openUrl','add','edit','remove','fetch','insert','resume','openReview'])el(id).disabled=on
 }
 function run(doc,id,ready){
  const send=()=>{
@@ -217,6 +220,7 @@ function run(doc,id,ready){
    engine.onmessage=({data})=>{
      if(id!==ticket)return
      if(data.progress){progress=data.progress;set('progress',t(progress))}
+     else if(data.error==='analysis'){busy(false);status('analysisError',true)}
      else if(data.error)failed()
      else if(data.ready)send()
      else if(data.id===id){
@@ -389,7 +393,7 @@ function preview(){
  if(!session.doc.lines.length)box.textContent=t('noText')
 }
 function warnings(doc){
- return [doc.skipped&&t('skipped')+' '+doc.skipped,doc.lines.some(l=>l.locked&&!l.owned)&&t('locked'),doc.active&&t('active')].filter(Boolean).join(' · ')
+ return [doc.skipped&&t('skipped')+' '+doc.skipped,doc.lines.some(l=>l.locked&&!l.owned)&&t('locked')].filter(Boolean).join(' · ')
 }
 function info(){
  set('warnings',warnings(session.doc))
@@ -439,9 +443,13 @@ function inspect(item,preserve=false){
    mark.textContent=item.row?.[2]??item.word
    context.append(item.left??chars.slice(Math.max(0,item.start-26),item.start).join(''),mark,item.right??chars.slice(item.end,item.end+26).join(''))
  }
- const reasons=ai&&!item.ambiguities?[]:(item.reasons||[]).map(t)
+ const reasons=ai&&!item.ambiguities&&!item.merged?[]:(item.reasons||[]).map(t)
  if(ai)reasons.unshift(t('aiLabel'))
- if(item.merged)reasons.push(t('merged'),item.ambiguities.map(p=>p.word).join('、'))
+ if(item.merged){
+   const names=[...new Set([...(item.originals||[]).filter(o=>o.action==='pending').map(o=>o.row[2]),...(item.ambiguities||[]).map(p=>p.word)])]
+   reasons.push(t('merged'))
+   if(names.length)reasons.push(names.join('、'))
+ }
  set('kind',warning?t('warning'):reasons.join(' · ')||t('current'))
  set('keep',t(item.merged?'split':'keep'))
  const proposal=ai?(item.row[3]==='?'?t('omitLabel'):item.row[3]):''

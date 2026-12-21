@@ -81,3 +81,53 @@ test('v0.1.1 で保存した配信版の識別子と承認順を再現する',()
  assert.deepEqual(reopen(job,saved).map(x=>x.action),saved.choices)
  assert.deepEqual(readings(job,saved),[[[0,1,'あさ'],[2,4,'しごと'],[5,6,'えき'],[7,10,'いった']],[[0,3,'じゅうににん']]])
 })
+
+test('AI 提案で IVS・〆・NFD 仮名を受け入れ、NFC と同値の NFD 提案は拒む',async()=>{
+ const sample=await createJob({...job,text:['葛\u{E0100}飾と〆切と食へ\u3099ると仕事て\u3099駅']},{
+   spans:[
+     {line:0,start:0,end:3,word:'葛\u{E0100}飾',reading:'くずかざり'},
+     {line:0,start:4,end:6,word:'〆切',reading:'しめきり'},
+     {line:0,start:7,end:8,word:'食',reading:'しょく'},
+     {line:0,start:12,end:14,word:'仕事',reading:'しごと'},
+     {line:0,start:16,end:17,word:'駅',reading:'えき'}
+   ],
+   guards:[],warnings:[],analyzers:[]
+ })
+ const rows=[
+   [1,1,'葛\u{E0100}飾','かつしか'],
+   [2,2,'〆切','しめぎり'],
+   [3,3,'食へ\u3099る','たべる'],
+   [4,5,'仕事て\u3099駅','しごどでえき']
+ ]
+ const items=review(sample,rows)
+ assert.equal(items.length,4)
+ assert.equal(items[0].row[2],'葛\u{E0100}飾')
+ assert.equal(items[1].row[2],'〆切')
+ assert.equal(items[2].tail,'べる')
+ assert.equal(items[2].before,'しょくべる')
+ assert.equal(items[3].before,'しごとでえき')
+ assert.equal(review(sample,rows,['use','use','custom:たべる','use'])[2].action,'custom:たべる')
+
+ // 送り仮名や中間の NFD が読みの NFC と同値なら変更なしとして拒否する。
+ const sameTail=await createJob({...job,text:['食へ\u3099る']},{
+   spans:[{line:0,start:0,end:1,word:'食',reading:'た'}],
+   guards:[],warnings:[],analyzers:[]
+ })
+ assert.throws(()=>review(sameTail,[[1,1,'食へ\u3099る','たべる']]))
+ assert.throws(()=>review(sample,[[4,5,'仕事て\u3099駅','しごとでえき']]))
+ assert.throws(()=>review(sample,[[2,2,'〆切','しめきゖ']]))
+})
+
+test('保護された前行の末尾に補助面の文字が境界をまたいでも単独サロゲートを出さない',()=>{
+ const prefix='あ'.repeat(10)+'𠮷'+'あ'.repeat(27)
+ const items=review({
+   text:[prefix,'駅'],
+   locked:[0],
+   spans:[{line:1,start:0,end:1,word:'駅',reading:'?'}],
+   guards:[],
+   warnings:[]
+ },[])
+ assert.equal(items.length,1)
+ assert.equal(items[0].left,'𠮷'+'あ'.repeat(27))
+ assert(!/[\uD800-\uDFFF]/.test(items[0].left.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,'')))
+})

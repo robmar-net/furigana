@@ -12,7 +12,7 @@ const version='v0.3.0',empty={spans:[],guards:[],warnings:[],analyzers:[]}
 const raw='日本橋駅。雨'
 const analysis={
  spans:[['日本橋',0,3,'にほんばし'],['駅',3,4,'えき'],['雨',5,6,'あめ']].map(([word,start,end,reading])=>({line:0,word,start,end,reading})),
- guards:[[1,3]],warnings:[{line:0,kind:'baseline'}],places:[{index:0,readings:['にほんばし','にっぽんばし']}]
+ guards:[[1,2]],warnings:[{line:0,kind:'baseline'}],places:[{index:0,readings:['にほんばし','にっぽんばし']}]
 }
 const create=()=>new Session(parseSource(raw),analysis)
 const save=s=>saveReview(s,version)

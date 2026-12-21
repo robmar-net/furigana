@@ -1,8 +1,13 @@
 export function hiragana(s){
- return s?.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96))
+ return s?.replace(/[ァ-ヴ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96))
 }
-export const han=/[\p{Script=Han}々]/u
-export const kana=/^[ぁ-ゖー]+$/u
+export const han=/[\p{Script=Han}々〆]/u
+export const kana=/^[ぁ-ゔー]+$/u
+export const rubyWord=/^[\p{Script=Han}々〆ぁ-ゔァ-ヶー0-9０-９\u3099\u309A\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/u
+export const composeKana=s=>s.replace(/[ぁ-ゔァ-ヴ][\u3099\u309A]/gu,pair=>{
+ const c=pair.normalize('NFC')
+ return c.length===1?c:pair
+})
 
 // UTF-8 バイト位置は、元の文字列の境界と表記が一致するときだけ使う。
 const utf8=new TextEncoder()
@@ -23,21 +28,51 @@ export function compareOffsets(text,tokens,details){
  return out
 }
 
-// 補助平面の文字を辞書に渡す前に分け、後続の文字の位置ずれを防ぐ。
+const vs=/^[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]$/u
+const combining=/^[\u3099\u309A]$/u
+const segment=/[\u{10000}-\u{E00FF}\u{E01F0}-\u{10FFFF}][\uFE00-\uFE0F\u{E0100}-\u{E01EF}]*|\s+|(?:[^\u{10000}-\u{10ffff}\s\uFE00-\uFE0F][\uFE00-\uFE0F\u{E0100}-\u{E01EF}]*)+|[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu
+const rawPart=/^[\s\uFE00-\uFE0F\u{10000}-\u{10ffff}]/u
+
+// 補助平面の文字と単独の異体字セレクタを分け、異体字セレクタや結合仮名の位置ずれを防ぐ。
 export function splitSource(text,tokenize,details){
  const out=[]
  let at=0
- for(const part of text.match(/[^\u{10000}-\u{10ffff}\s]+|[\u{10000}-\u{10ffff}]|\s+/gu)||[]){
-   const tokens=/^\s|^[\u{10000}-\u{10ffff}]/u.test(part)?[{surface_form:part}]:tokenize(part)
-   if(tokens.map(t=>t.surface_form).join('')!==part)throw Error('alignment')
+ for(const part of text.match(segment)||[]){
+   const chars=Array.from(part)
+   if(rawPart.test(part)){
+     const t={surface_form:part}
+     details?.push(t)
+     out.push({word:part,start:at,end:at+chars.length,reading:'?',pron:null})
+     at+=chars.length
+     continue
+   }
+   let norm=''
+   const starts=[]
+   for(let i=0;i<chars.length;i++){
+     const c=chars[i]
+     if(vs.test(c))continue
+     starts.push(i)
+     if(i+1<chars.length&&combining.test(chars[i+1])){
+       const composed=composeKana(c+chars[i+1])
+       if(composed.length===1){norm+=composed;i++;continue}
+     }
+     norm+=c
+   }
+   starts.push(chars.length)
+   const tokens=tokenize(norm)
+   if(tokens.map(t=>t.surface_form).join('')!==norm)throw Error('alignment')
+   let pos=0
    for(const t of tokens){
-     const word=t.surface_form,end=at+Array.from(word).length
+     const len=Array.from(t.surface_form).length
+     const from=starts[pos],to=starts[pos+len]
+     const word=chars.slice(from,to).join('')
      const v=hiragana(t.reading)
      const p=hiragana(t.pronunciation)
      details?.push(t)
-     out.push({word,start:at,end,reading:v&&kana.test(v)?v:'?',pron:p&&kana.test(p)?p:null})
-     at=end
+     out.push({word,start:at+from,end:at+to,reading:v&&kana.test(v)?v:'?',pron:p&&kana.test(p)?p:null})
+     pos+=len
    }
+   at+=chars.length
  }
  return out
 }

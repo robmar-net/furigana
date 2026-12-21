@@ -18,7 +18,7 @@ test('解析の失敗を同意とは扱わず、保護範囲を除外する',()=
 })
 
 import {analyzeLocal,placeEvidence,vowelMatch,confirmVowels} from '../src/local/reading-evidence.js'
-import {readyAnalyzers} from '../src/analyze.js'
+import {analyze,readyAnalyzers} from './node-analyze.js'
 
 test('地名の完全一致だけを採用し、辞書の欠落や不正な読みを区別する',()=>{
  const token={surface_form:'川原',pos:'名詞',pos_detail_1:'固有名詞',pos_detail_2:'地域'}
@@ -153,4 +153,24 @@ test('漢字の直前に連続する数字トークンを 1 つにまとめ、bo
    {start:3,end:4,word:'人',reading:'にん',line:1},
    {start:4,end:5,word:'駅',reading:'えき',line:2}
  ])
+})
+
+test('実際の二つの辞書を同じ位置で照合する',async()=>{
+ const input=['🙂𠮷野家で仕事で昨日駅へ行った。','三人と12人',' 仕事で仕事で','駅へ行った。','字のない abc']
+ const result=await analyze(input)
+ const words=result.spans.filter(x=>x.line===0)
+ assert(words.some(x=>x.start===5&&x.end===7&&x.reading==='しごと'&&x.supported))
+ assert(words.some(x=>x.start===1&&x.reading==='?'))
+ assert(words.some(x=>x.start===2))
+ assert(result.spans.filter(x=>x.line===1).some(x=>x.reading==='-'))
+ for(const w of result.spans)assert.equal(Array.from(input[w.line]).slice(w.start,w.end).join(''),w.word)
+ assert.equal(result.spans.filter(x=>x.line===2&&x.word==='仕事').length,2)
+ assert.equal(result.analyzers[1],'IPADIC/2.7.0-20070801')
+ assert.deepEqual(await analyze(input),result)
+})
+
+test('長音は発音同士で照合し、表示には元の読みを残す',async()=>{
+ const {spans}=await analyze(['東京','今日','学校','利用','仕事','先生'])
+ assert.deepEqual(spans.map(t=>t.reading),['とうきょう','きょう','がっこう','りよう','しごと','せんせい'])
+ assert.deepEqual(spans.map(t=>!!t.supported),[true,true,true,true,true,false])
 })

@@ -83,6 +83,7 @@ for(const browserType of [chromium,webkit]){
    await put('<p>今日</p><img src="https://invalid.example/x"><script>window.leak=1</script>')
    await click('add')
    await click('aiOpen')
+   await el('aiPanel').waitFor()
    const txt=await el('request').inputValue()
    assert(!txt.includes('leak')&&!txt.includes('invalid.example'))
    const download=page.waitForEvent('download')

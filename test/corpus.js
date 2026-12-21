@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import {analyze} from '../src/analyze.js'
-import {review} from '../src/review.js'
+import {parseSource} from '../src/local/source.js'
+import {Session} from '../src/local/session.js'
+import {analyzeLocal,confirmVowels} from '../src/local/reading-evidence.js'
+import {analyze,readyAnalyzers} from './node-analyze.js'
 
 // 文、対象、期待する読み、e7f142c の実測値、手動ルビで保護された文頭の長さ。
 const cases=[
@@ -14,22 +16,25 @@ const cases=[
  ['学校に行った。','行った','いった','いった'],
  ['調査を行った。','行った','おこなった','おこなった']
 ]
+const engine=await readyAnalyzers()
 let correct=0,missed=0
 console.log('文 / 期待値 / 旧版 / 現在 / 空の回答での判定')
 for(const [sentence,word,expected,old,prefix=0] of cases){
- const text=prefix?[sentence.slice(0,prefix),sentence.slice(prefix)]:[sentence],locked=prefix?[0]:[]
- const job={text,locked,...await analyze(text,locked)}
- const line=text.length-1,chars=Array.from(text[line])
- const start=Array.from(text[line].slice(0,text[line].indexOf(word))).length,end=start+Array.from(word).length
+ const raw=prefix?'<ruby>'+sentence.slice(0,prefix)+'<rt>あ</rt></ruby>'+sentence.slice(prefix):sentence
+ const doc=parseSource(raw)
+ const analysis=confirmVowels(analyzeLocal(doc.text,doc.locked,engine))
+ const session=new Session(doc,analysis)
+ const line=doc.text.length-1,chars=Array.from(doc.text[line])
+ const start=Array.from(doc.text[line].slice(0,doc.text[line].indexOf(word))).length,end=start+Array.from(word).length
  let current='',pos=start
- for(const t of job.spans){
+ for(const t of analysis.spans){
    if(t.line!==line||t.end<=start||t.start>=end)continue
    assert(t.start>=pos&&t.end<=end,sentence)
    current+=chars.slice(pos,t.start).join('')+t.reading
    pos=t.end
  }
  current+=chars.slice(pos,end).join('')
- const visible=review(job,[]).some(x=>x.line===line&&x.start<=start&&x.end>=end)
+ const visible=session.items.some(x=>x.source!=='warning'&&x.line===line&&x.start<=start&&x.end>=end)
  if(current===expected)correct++
  else if(!visible)missed++
  console.log(sentence,expected,old,current, current===old?'＝':'Δ',current===expected?'一致':visible?'要確認':'見逃し')
@@ -39,9 +44,6 @@ assert.equal(missed,0)
 
 // 単一ファイル版の独立標本。旧版の九例とは分けて集計する。
 const {measure,newMisses}=await import('./reading-metrics.js')
-const {analyzeLocal,confirmVowels}=await import('../src/local/reading-evidence.js')
-const {readyAnalyzers}=await import('../src/analyze.js')
-const engine=await readyAnalyzers()
 const current=(text,locked)=>confirmVowels(analyzeLocal(text,locked,engine))
 const variants={
  baseline:analyze,

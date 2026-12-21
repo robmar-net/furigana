@@ -20,8 +20,6 @@ Return later with the current source and choose **Edit existing** or **Remove ge
 
 **Taking a break?** On the review screen choose **Save review file**. Reopen `furigana-private-review.json` with **Open review file** in the same editor version. It contains the full, unencrypted source. Keep it private. Only the optional request TXT is intended for a chat.
 
-**Before sharing with AI** — An older request TXT may include text between Hatena’s `>|` and `|<` markers. Reopen the original in v0.1.1 or later, select the notation format and create a fresh request. Check it before sharing.
-
 [Author guide and recovery](docs/runbook-en.md) · [Credits and versions](docs/credits.md)
 
 ## Building the file for authors
@@ -31,10 +29,10 @@ This checkout contains original source. Maintainers use Node.js 22.13+ on 22.x o
 ```sh
 npm ci
 npm run setup
-node src/local/build.js
+npm run build
 ```
 
-Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB. Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git. The build also writes `out/SHA256SUMS` for verification.
+Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB. Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git. The build also writes `out/SHA256SUMS` for verification. See the [maintainer guide](docs/maintainer-en.md) for tests, automated releases and GitHub Pages rollbacks.
 
 ## Hosted edition · `legacy`
 
@@ -42,7 +40,7 @@ Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB.
 
 ## Thanks and reuse
 
-We could compare Japanese readings in context thanks to the people who build and maintain [kuromoji.js](https://github.com/takuyaa/kuromoji.js), [@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji), IPADIC, [Lindera](https://github.com/lindera/lindera) and [UniDic](https://clrd.ninjal.ac.jp/unidic/). We are grateful for the care and years of work behind these tools and dictionaries.
+We could compare Japanese readings in context thanks to the people who created [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and maintain [@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji), MeCab-IPADIC, [Lindera](https://github.com/lindera/lindera) and [UniDic](https://clrd.ninjal.ac.jp/unidic/). We are grateful for the care and years of work behind these tools and dictionaries.
 
 Their work encouraged us to write a small tool of our own. If any part is useful to you, please copy it and adapt it to your site. Keep the copyright and [MIT license](LICENSE) notices with any copies you share.
 

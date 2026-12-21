@@ -40,5 +40,5 @@ export function analyzeText(text,locked,{base,comparison},inspect){
      if(first===last)spans[first-1].supported=true
    }
  }
- return {spans,guards,warnings,analyzers:['@patdx/kuromoji@1.0.4','IPADIC/kuromoji@0.1.2','lindera-wasm@7.4.2',dictionary.sha]}
+ return {spans,guards,warnings,analyzers:['@patdx/kuromoji@1.0.4','IPADIC/2.7.0-20070801','lindera-wasm@7.4.2',dictionary.sha]}
 }

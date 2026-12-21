@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFile,mkdtemp,writeFile} from 'node:fs/promises'
-import {join,resolve} from 'node:path'
+import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
@@ -88,6 +88,7 @@ try{
  await page.screenshot({path:join(dir,'review.png'),fullPage:true})
  await click('ja')
  await click('aiOpen')
+ await el('aiPanel').waitFor()
  const data=await el('request').inputValue()
  const code=data.match(/L1-[a-f0-9]+/)[0],end=data.trim().slice(-20)
  await click('en')
@@ -296,6 +297,7 @@ try{
  await click('add')
  await el('preview').waitFor()
  await click('aiOpen')
+ await el('aiPanel').waitFor()
  const mergedReq=await el('request').inputValue()
  await el('response').fill(JSON.stringify([mergedReq.match(/L1-[a-f0-9]+/)[0],mergedReq.trim().slice(-20),[[1,2,'不明駅','ふめいえき']]]))
  await click('apply')
@@ -335,8 +337,6 @@ try{
  await click('add')
  await el('preview').waitFor()
  assert.equal(await page.evaluate(()=>window.__assetInits),1)
- await page.goto(pathToFileURL(resolve('preview/index.html')).href)
- assert((await page.locator('main').innerText()).length>80)
  assert.deepEqual(errors,[])
  console.log('編集画面・言語・応答・復元 OK')
 }finally{await browser.close()}

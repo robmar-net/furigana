@@ -9,21 +9,16 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "node src/server.js",
     "setup": "node src/setup.js",
-    "build": "node src/build.js",
+    "build": "node src/local/build.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:corpus": "node test/corpus.js",
-    "test:browser": "node test/reader.browser.js && node test/operator.browser.js && node test/omission.browser.js && node test/publishing.browser.js",
-    "test:local": "node src/local/build.js && node test/local-browser.js",
+    "test:browser": "node test/local-browser.js",
     "test:clean": "node test/clean-install.js"
   },
   "dependencies": {
     "@patdx/kuromoji": "1.0.4",
     "fflate": "0.8.3",
-    "ipaddr.js": "2.2.0",
-    "jsdom": "28.1.0",
-    "kuromoji": "0.1.2",
     "lindera-wasm": "7.4.2",
     "parse5": "8.1.1"
   },

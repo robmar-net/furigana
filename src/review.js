@@ -1,5 +1,5 @@
 import {requireValid as check} from './validation.js'
-import {han,kana} from './offsets.js'
+import {han,kana,rubyWord,composeKana} from './offsets.js'
 
 const number=/^[0-9０-９〇零一二三四五六七八九十百千万億兆]+(?:年|月|日)?$/u
 const validReading=(k,size,tail)=>typeof k==='string'&&kana.test(k)&&k.length<=Math.max(10,8*size)&&k.length>tail.length&&k.endsWith(tail)
@@ -25,11 +25,11 @@ export function review(job,rows,choices,extraRisks){
    const first=spans[a-1],final=spans[b-1],next=spans[b]
    const {line,start}=first,s=text[line]
    valid(line===final.line&&typeof word==='string'&&typeof k==='string'&&han.test(word))
-   if(source==='ai')valid(/^[\p{Script=Han}々ぁ-ゖァ-ヶー0-9０-９]+$/u.test(word))
+   if(source==='ai')valid(rubyWord.test(word))
    const end=start+Array.from(word).length
    valid(end>=final.end&&end<=s.length&&(!next||next.line!==line||end<=next.start))
    valid(s.slice(start,end).join('')===word)
-   const tail=s.slice(final.end,end).join('')
+   const tail=composeKana(s.slice(final.end,end).join(''))
    valid(!tail||kana.test(tail))
    valid(k==='?'||validReading(k,end-start,tail))
    let at=start,before='',flag=k==='?'
@@ -40,14 +40,14 @@ export function review(job,rows,choices,extraRisks){
      if(risks[j])reasons.add(risks[j])
      if(extraRisks?.has(j))reasons.add(extraRisks.get(j))
      const gap=s.slice(at,span.start).join('')
-     valid(/^[ぁ-ゖァ-ヶー]*$/u.test(gap))
-     before+=gap+(span.reading==='-'?span.word:span.reading)
+     valid(/^[ぁ-ゔァ-ヶー\u3099\u309A]*$/u.test(gap))
+     before+=composeKana(gap)+(span.reading==='-'?span.word:span.reading)
      at=span.end
    }
    before+=tail
    valid(k==='?'||k!==before)
    if(source==='ai'&&k==='?')reasons.add('omission')
-   const left=(locked.has(line-1)?job.text[line-1].slice(-28):'')+s.slice(Math.max(start-28,0),start).join('')
+   const left=(locked.has(line-1)?text[line-1].slice(-28).join(''):'')+s.slice(Math.max(start-28,0),start).join('')
    items.push({row,source,flag,reasons:[...reasons],before,line,start,end,tail,left,right:s.slice(end,end+28).join('')})
  }
  let last=0

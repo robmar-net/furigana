@@ -24,6 +24,7 @@ for(const browserType of [chromium,webkit]){
    await page.goto(pathToFileURL(file).href)
    const el=id=>page.locator('#'+id)
    assert.equal(await el('version').innerText(),'v'+version)
+   for(const id of ['source','response','result'])assert.equal(await el(id).getAttribute('autocomplete'),'off',id)
    const click=id=>el(id).click()
    const put=s=>el('source').fill(s)
    const result=()=>el('result').inputValue()
@@ -223,13 +224,14 @@ for(const browserType of [chromium,webkit]){
    assert.match(await result(),/三田<rt>みた.*三田<rt>さんだ/)
    await click('again')
    await page.setViewportSize({width:1000,height:820})
-   await put('東京の日本橋駅。雨')
+   await put('東京の日本橋駅。雨。明日')
    await click('add')
    await el('preview').waitFor()
-   await reply([[2,3,'日本橋駅','にっぽんばしえき'],[4,4,'雨','あま']])
+   await reply([[2,3,'日本橋駅','にっぽんばしえき'],[4,4,'雨','あま'],[5,5,'明日','あす']])
    await click('en')
    assert.match(await el('kind').innerText(),/日本橋/)
    assert.equal(await choices.count(),0)
+   // 保護語「雨」は一括承認に含めず、未保護の「明日」だけを一括承認する。
    assert.match(await el('batch').innerText(),/\(1\)/)
    await click('batch')
    assert(await el('batch').isHidden())
@@ -238,8 +240,10 @@ for(const browserType of [chromium,webkit]){
    assert.equal(await choices.count(),2)
    assert(await el('next').isDisabled())
    await click('keep')
+   assert(await el('next').isDisabled())
+   assert.match(await el('suggestion').innerText(),/あめ.*あま/)
    await finish()
-   assert.match(await result(),/にほんばし.*雨<rt>あま/)
+   assert.match(await result(),/にほんばし.*雨<rt>あめ.*明日<rt>あす/)
    await click('again')
    // コード中のルビは、原稿には残し、依頼ファイルとプレビューには含めない。
    const block='>|\n秘密\n<ruby>非公開見本<rt>みほん</rt></ruby>\n'+stamp+'\n|<\n~~~html\n<html><script>\n~~~~'
@@ -262,7 +266,7 @@ for(const browserType of [chromium,webkit]){
    assert((await result()).includes(block))
    await click('again')
    const photo='[f:id:sample:20260101000000j:image:w300:right:alt=写真の秘密:title=]'
-   const originalPhoto=photo+'駅\r\n<ruby>澪<rt>みお</rt></ruby>\r\n# 飛ばした行'
+   const originalPhoto=photo+'駅\r\n<ruby>澪<rt>みお</rt></ruby>\r\n    飛ばした行'
    for(const [action,input,expected] of [
      ['add',originalPhoto,photo+stamp],['add',photo+stamp,photo+stamp],
      ['edit',photo+stamp,photo+stamp.replace('えき','うまや')],['remove',photo+stamp,photo+'駅']
@@ -279,7 +283,10 @@ for(const browserType of [chromium,webkit]){
          await el('reading').fill('うまや')
          await click('save')
        }
-       if(input===originalPhoto)assert.match(await el('workSkipped').innerText(),/飛ばした行/)
+       if(input===originalPhoto){
+         assert.match(await el('workSkipped').innerText(),/Line 3/)
+         assert.doesNotMatch(await el('workSkipped').innerText(),/写真の秘密|f:id:|飛ばした行/)
+       }
        if(input===originalPhoto)for(const lang of ['ja','en']){
          await click(lang)
          await click('aiOpen')
@@ -292,7 +299,10 @@ for(const browserType of [chromium,webkit]){
      }
      if(input===originalPhoto)assert.equal(await saveText('saveResult'),originalPhoto.replace('駅',stamp))
      else assert.equal(await result(),expected)
-     if(input===originalPhoto)assert.match(await el('doneSkipped').innerText(),/飛ばした行/)
+     if(input===originalPhoto){
+       assert.match(await el('doneSkipped').innerText(),/Line 3/)
+       assert.doesNotMatch(await el('doneSkipped').innerText(),/写真の秘密|f:id:|飛ばした行/)
+     }
      await click('again')
    }
    const protectedOnly='>|\r\n<html><pre>\r\n秘密\r\n'+stamp+'\r\n|<'

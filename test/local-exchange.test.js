@@ -18,11 +18,21 @@ test('言語切替、空回答、保護、提案の選択と省略を分ける',
  const r=await request(s,'en')
  await acceptReply(s,answer(r,[[1,1,'今日','こんにち'],[2,2,'雨','?']]))
  assert.equal(s.remaining,2)
+ // 保護語「今日」への AI 提案は一括承認できない。
+ assert.equal(s.batchable.length,0)
  s.batch()
- assert.equal(s.remaining,1)
+ assert.equal(s.remaining,2)
+ s.choose(s.items[0],'use')
  s.choose(s.items.find(x=>x.action==='pending'),'omit')
  assert(s.output().includes('こんにち'))
  assert(!s.output().includes('あめ'))
+ // 未保護の「雨」への AI 提案は一括承認できる。
+ const open=session()
+ await acceptReply(open,answer(await request(open,'en'),[[2,2,'雨','あま']]))
+ assert.equal(open.batchable.length,1)
+ open.batch()
+ assert.equal(open.remaining,0)
+ assert(open.output().includes('あま'))
 })
 test('古い回答、重複、部分不正、別の版を一括拒否し、判断を保つ',async()=>{
  const s=session(),r=await request(s,'ja')
@@ -46,6 +56,13 @@ test('AI が表記内の送り仮名を落としたら拒む。区切り文字�
  const s=make('行った')
  const r=await request(s,'en')
  await assert.rejects(acceptReply(s,answer(r,[[1,1,'行った','おこな'] ])))
+ // 送り仮名 tail を含む未保護の単一 AI 案は一括承認の対象に残る。
+ const verb=new Session(parseSource('行った'),{spans:[{line:0,start:0,end:2,word:'行っ',reading:'おこなっ'}],guards:[],warnings:[]})
+ await acceptReply(verb,answer(await request(verb,'en'),[[1,1,'行った','いった']]))
+ assert.equal(verb.items[0].merged,false)
+ assert.equal(verb.batchable.length,1)
+ verb.batch()
+ assert.equal(verb.remaining,0)
  const collision=make('行った〈3|')
  await assert.rejects(request(collision,'ja'))
  assert(collision.output().includes('</ruby>った'))
@@ -63,9 +80,9 @@ test('通常の pre 内の親文字とルビを両言語の依頼から除く',a
  assert.equal(session.output(),raw)
 })
 
-function station(){
+function station(guards=[[1,3]]){
  const spans=[['日本橋',0,3,'にほんばし'],['駅',3,4,'えき'],['雨',5,6,'あめ']].map(([word,start,end,reading])=>({line:0,word,start,end,reading}))
- return new Session(parseSource('日本橋駅。雨'),{spans,guards:[[1,3]],warnings:[],places:[{index:0,readings:['にほんばし','にっぽんばし']}]})
+ return new Session(parseSource('日本橋駅。雨'),{spans,guards,warnings:[],places:[{index:0,readings:['にほんばし','にっぽんばし']}]})
 }
 const merged=[1,2,'日本橋駅','にっぽんばしえき']
 async function send(s,rows){
@@ -74,10 +91,15 @@ async function send(s,rows){
  await acceptReply(s,answer(r,rows))
 }
 test('空回答、別の語、地名単独、結合提案でも地名の選択は個別に保つ',async()=>{
- const s=station()
+ // guards に含まれる「雨」への変更は一括承認できない。
+ const guarded=station()
+ await send(guarded,[[3,3,'雨','あま']])
+ assert.equal(guarded.batchable.length,0)
+ const s=station([[1,2]])
  await send(s,[])
- assert.equal(s.remaining,1)
+ assert.equal(s.remaining,2)
  await send(s,[[3,3,'雨','あま']])
+ assert.equal(s.batchable.length,1)
  s.batch()
  assert.equal(s.remaining,1)
  await send(s,[merged,[3,3,'雨','あめ']])
@@ -153,11 +175,11 @@ test('辛いと人気の四例では空回答でも四箇所を確認し、選�
  await send(s,[])
  assert.equal(s.remaining,4)
  await send(s,[[1,2,'辛い唐辛子','からいとうがらし'],[5,5,'人気','?'],[8,8,'歌手','うたいて']])
- assert.equal(s.batchable.length,1)
+ // 保護語「歌手」への変更は一括承認に含めない。
+ assert.equal(s.batchable.length,0)
  s.batch()
- assert.equal(s.remaining,4)
- s.choose(s.items[0],'keep')
- s.choose(s.items.find(i=>i.source==='ai'&&i.action==='pending'),'keep')
+ assert.equal(s.remaining,5)
+ for(const i of s.items.filter(x=>x.source==='ai'&&x.action==='pending'))s.choose(i,'keep')
  await send(s,[[1,1,'辛い','からい'],[5,5,'人気','ひとけ']])
  assert.equal(s.remaining,4)
  assert.equal(s.batchable.length,0)

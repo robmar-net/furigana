@@ -3,7 +3,7 @@ import {protectedNode} from './source.js'
 const limit=4000000
 function decode(bytes,max=limit){
  if(bytes.byteLength>max)throw Error('size')
- return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
+ return new TextDecoder('utf-8',{fatal:true}).decode(bytes)
 }
 export async function sourceFile(file,max=limit){
  if(!file||file.size>max)throw Error('size')

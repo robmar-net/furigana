@@ -84,20 +84,31 @@ for(const type of [chromium,webkit]){
    await el('keep').press('Enter')
    await visibleWord('0:0')
    assert.equal(await focused(),'reading')
-   // 空欄、通常の語、未確認の語、フォーカスの境界を実際の背景と比べる。
+   // 空欄、通常の語、未確認の語、フォーカスの境界および通常テキストを実際の背景と比べる。
    await el('reading').fill('')
    await key('Tab')
    await key('Shift+Tab')
-   const pairs=await page.evaluate(()=>{
+   const {borders,texts}=await page.evaluate(()=>{
      const style=q=>getComputedStyle(document.querySelector(q))
      const card=style('.decisions').backgroundColor,field=style('#reading')
+     const previewCard=style('.layout .card').backgroundColor
      const word=style('#preview button:not(.risk)'),pending=style('#preview button.risk')
-     return [[field.borderColor,card],[field.borderColor,field.backgroundColor],[field.outlineColor,card],
-       [word.borderBottomColor,style('.layout .card').backgroundColor],[pending.borderBottomColor,pending.backgroundColor]]
+     const normalStatus=style('#status')
+     return {
+       borders:[[field.borderColor,card],[field.borderColor,field.backgroundColor],[field.outlineColor,card],
+         [word.borderBottomColor,previewCard],[pending.borderBottomColor,pending.backgroundColor]],
+       texts:[[style('#kind').color,card],[style('#work > p').color,style('body').backgroundColor],
+         [style('#count').color,card],[normalStatus.color,normalStatus.backgroundColor],
+         [word.color,previewCard],[pending.color,pending.backgroundColor]]
+     }
    })
    assert(await el('reading').evaluate(e=>getComputedStyle(e).outlineStyle!=='none'))
-   for(const pair of pairs)assert(contrast(...pair)>=3,pair.join(' / '))
-   console.log(type.name(),'コントラスト比',pairs.map(pair=>contrast(...pair).toFixed(2)))
+   await el('save').click()
+   await el('status').waitFor()
+   assert(await el('status').evaluate(e=>e.classList.contains('error')))
+   const errorStatus=await el('status').evaluate(e=>{const s=getComputedStyle(e);return [s.color,s.backgroundColor]})
+   for(const pair of [...borders,...texts,errorStatus])assert(contrast(...pair)>=4.5,pair.join(' / '))
+   console.log(type.name(),'コントラスト比',[...borders,...texts,errorStatus].map(pair=>contrast(...pair).toFixed(2)))
    await el('backSource').click()
    await el('ja').click()
    await review('人気のない夜道。')

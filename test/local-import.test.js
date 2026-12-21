@@ -25,3 +25,11 @@ test('指定上限はファイル表示サイズと実バイト数の双方に�
  await assert.rejects(sourceFile({size:1,arrayBuffer:()=>actual.arrayBuffer()},4000000),/size/)
  await assert.rejects(sourceFile({size:1,arrayBuffer:()=>new Blob(['駅']).arrayBuffer()},2),/size/)
 })
+
+test('先頭の UTF-8 BOM を除去しつつサイズ上限と厳密な UTF-8 検証を維持する',async()=>{
+ const body='```js\n秘密\n```\n本文'
+ const withBom=new Uint8Array([0xef,0xbb,0xbf,...new TextEncoder().encode(body)])
+ assert.equal(await sourceFile(new Blob([withBom])),body)
+ await assert.rejects(sourceFile(new Blob([withBom]),withBom.byteLength-1),/size/)
+ await assert.rejects(sourceFile(new Blob([new Uint8Array([0xef,0xbb,0xbf,0xff])])))
+})

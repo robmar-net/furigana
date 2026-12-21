@@ -20,8 +20,6 @@
 
 **途中で休むときは**、読みの確認画面で「確認ファイルを保存」を押します。同じ版の「確認ファイルを開く」で `furigana-private-review.json` を選ぶと再開できます。原稿全体が暗号化されずに入っています。手元で保管し、AI に渡すのは任意の依頼用 TXT だけにしてください。
 
-**AI に渡す前に**　旧版では、はてな記法の `>|` と `|<` で囲んだ内容が依頼用 TXT に含まれることがあります。旧版で作った依頼は共有せず、v0.1.1 以降で原文を開き、記法を選んで作り直してください。
-
 [使い方と復旧方法](docs/runbook-ja.md) · [使用したツールと辞書](docs/credits.md)
 
 ## 配布用ファイルを作る方へ
@@ -31,10 +29,10 @@
 ```sh
 npm ci
 npm run setup
-node src/local/build.js
+npm run build
 ```
 
-`out/furigana.html`（約 89 MB）だけを別のフォルダーに移しても起動できます。配布前に同梱の権利表記と再配布条件を確認してください。生成物や辞書は Git に登録しません。 ビルド時に検証用の `out/SHA256SUMS` も作成します。
+`out/furigana.html`（約 89 MB）だけを別のフォルダーに移しても起動できます。配布前に同梱の権利表記と再配布条件を確認してください。生成物や辞書は Git に登録しません。ビルド時に検証用の `out/SHA256SUMS` も作成します。テスト、自動リリース、GitHub Pages の切り戻し手順は[開発者・保守向け手順](docs/maintainer-ja.md)をご覧ください。
 
 ## ホスティング版 · `legacy`
 
@@ -42,7 +40,7 @@ node src/local/build.js
 
 ## 謝辞と利用について
 
-日本語の文章に読みを付け、別の辞書で確かめることができたのは、[kuromoji.js](https://github.com/takuyaa/kuromoji.js)、[@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji)、IPADIC、[Lindera](https://github.com/lindera/lindera)、[UniDic](https://clrd.ninjal.ac.jp/unidic/) を長年にわたって開発・整備してくださった皆さんのおかげです。心より感謝いたします。
+日本語の文章に読みを付け、別の辞書で確かめることができたのは、元となった [kuromoji.js](https://github.com/takuyaa/kuromoji.js) とそれを引き継ぐ [@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji)、MeCab-IPADIC、[Lindera](https://github.com/lindera/lindera)、[UniDic](https://clrd.ninjal.ac.jp/unidic/) を長年にわたって開発・整備してくださった皆さんのおかげです。心より感謝いたします。
 
 こうした成果に支えられて、私たちも小さな道具を書いてみることにしました。お役に立つところがあれば、どうぞ自由にコピーして、ご自身のサイトに合わせてお使いください。再配布の際は著作権表示と [MIT ライセンス](LICENSE) を残してください。
 

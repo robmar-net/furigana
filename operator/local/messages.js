@@ -47,7 +47,7 @@ export const messages={
  destHtml:['元と同じ HTML 編集画面に貼り付け、プレビューを確認してから保存してください。','Paste in the original HTML editor (HTML編集 in visual mode). Preview before saving.'],
  destNotation:['元の「編集」タブに戻し、記法とプレビューを確認してから保存してください。','Paste into the original 編集 tab. Check notation and preview before saving.'],
  switch:['読者用の表示切り替えボタン（任意）','Optional reader switch'],
- switchInfo:['自動ルビだけを隠すボタンです。必要な場合のみ、ブログのフッタに一度貼り付けます。旧版で公開中の記事は先に手順書を確認してください。','Readers see ruby without a script. To let them hide generated readings, paste this once in your blog footer. Check the guide first for posts already served by the hosted reader.'],
+ switchInfo:['自動ルビだけを隠すボタンです。必要な場合のみ、ブログのフッタに一度貼り付けます。','Readers see ruby without a script. To let them hide generated readings, paste this once in your blog footer.'],
  copySnippet:['フッタ用コードをコピー','Copy footer code'],credits:['ライセンスと謝辞','Credits and licenses'],
  close:['閉じる','Close'],saveOriginal:['元の本文を保存','Download original'],line:['本文の行','Text segment'],range:['読みを付ける部分を選択','Select the exact text to annotate'],
  manualHelp:['下の本文から対象を選択し、送り仮名を含む読みを入れてください。既存の語は語全体を選びます。','Highlight a word in the text below. Include complete words and any kana endings in the reading.'],

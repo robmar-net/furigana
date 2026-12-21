@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import {articleKey,digest,revision} from '../src/reader.js'
 import {chromium} from 'playwright'
 import {readFile} from 'node:fs/promises'
 const source=await readFile('src/local/toggle.js','utf8')
@@ -87,39 +86,24 @@ try{
  const disabled=await browser.newPage({javaScriptEnabled:false})
  await disabled.setContent(pageHTML(generated)+'<script>'+source+'</script>')
  assert(await disabled.locator('rt').isVisible())
- // 旧版のインデックスが遅れてもボタンを二重にしない。
- const url='https://example.hatenablog.com/entry/test',key=await articleKey(url)
- const map=JSON.stringify({v:1,key,revision:await revision(['駅へ']),readings:[[[0,1,'えき']]]})
- const hash=await digest(map)
- const reader=await readFile('src/reader.js','utf8')
- for(const mode of ['first','last','absent']){
-   const p=await browser.newPage()
-   await p.route('**/*',async route=>{
-     const path=new URL(route.request().url()).pathname
-     if(path==='/entry/test')return route.fulfill({contentType:'text/html;charset=utf-8',body:pageHTML(generated+'へ')})
-     if(path==='/reader.js')return route.fulfill({contentType:'text/javascript',body:reader})
-     if(path==='/index.json'){
-       if(mode==='first')await new Promise(r=>setTimeout(r,150))
-       return route.fulfill({json:{v:1,entries:mode==='absent'?{}:{[key]:hash}}})
-     }
-     if(path==='/maps/'+hash+'.json')return route.fulfill({contentType:'application/json',body:map})
-     return route.abort()
-   })
-   await p.goto(url)
-   const loaded=p.waitForResponse('**/index.json')
-   await p.addScriptTag({type:'module',url:'/reader.js'})
-   if(mode==='last')await p.locator('[data-furi-toggle]').waitFor({timeout:3000})
-   await p.addScriptTag({content:source})
-   await loaded
-   await p.waitForTimeout(100)
-   assert.equal(await p.locator('[data-furi-toggle]').count(),1,mode+' '+await p.locator('body').innerText())
-   if(mode==='last'){
-     await p.locator('[data-furi-toggle]').click()
-     await p.getByText('記事が更新された',{exact:false}).waitFor({timeout:3000})
-   }
-   assert(await p.locator('ruby.furigana-auto rt').isVisible())
-   assert.equal(await p.locator('a').getAttribute('href'),'#x')
-   await p.close()
- }
+ // 既存の [data-furi-toggle] と後発スクリプトの共存でもボタンを二重にしない。
+ await page.setContent(pageHTML(manual+generated))
+ await page.addScriptTag({content:"const b=document.createElement('button');b.dataset.furiToggle='external';b.textContent='既存';document.body.prepend(b)"})
+ await mount()
+ assert.equal(await count(),1)
+ assert.equal(await page.locator('[data-furi-toggle]').innerText(),'既存')
+ assert(await page.locator('ruby.furigana-auto rt').isVisible())
+ assert.equal(await page.locator('a').getAttribute('href'),'#x')
+ await page.setContent(pageHTML(manual+generated))
+ await mount()
+ assert.equal(await page.locator('[data-furi-toggle]').getAttribute('data-furi-toggle'),'inline')
+ await page.addScriptTag({content:"setTimeout(()=>{if(!document.querySelector('[data-furi-toggle]')){const b=document.createElement('button');b.dataset.furiToggle='external';document.body.prepend(b)}window.__lateToggleChecked=true},50)"})
+ await page.waitForFunction(()=>window.__lateToggleChecked)
+ assert.equal(await count(),1)
+ await page.locator('[data-furi-toggle]').click()
+ assert(await page.locator('ruby.furigana-auto rt').isHidden())
+ assert(await page.locator('ruby:not(.furigana-auto) rt').isVisible())
+ assert.equal(await page.locator('a').getAttribute('href'),'#x')
+ assert.deepEqual(requests,[])
  console.log('読者ボタンのテスト OK')
 }finally{await browser.close()}

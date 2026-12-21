@@ -31,7 +31,7 @@ export function verifyAsset(name,bytes){
 export async function loadAssets(read=readFile){
  const ipadic={}
  for(const name of Object.keys(checksums)){
-   if(name!=='wasm')ipadic[name]=verifyAsset(name,await read('node_modules/kuromoji/dict/'+name))
+   if(name!=='wasm')ipadic[name]=verifyAsset(name,await read('node_modules/@patdx/kuromoji/dict/'+name))
  }
  const wasm=verifyAsset('wasm',await read('node_modules/lindera-wasm/lindera_wasm_bg.wasm'))
  const zip=verifyAsset('zip',await read(join(cache,dictionary.name)))
@@ -43,15 +43,22 @@ export async function loadAssets(read=readFile){
  if(names.size)throw Error('incomplete')
  const unidic=new TextDecoder().decode(entries['lindera-unidic/NOTICE.txt'])
  if(!unidic.includes('UniDic Consortium'))throw Error('notice')
+ const version=async pkg=>{
+   const raw=JSON.parse((await read('node_modules/'+pkg+'/package.json')).toString('utf8'))?.version
+   if(typeof raw!=='string'||!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw))throw Error('invalid version: '+pkg)
+   return raw
+ }
+ const v={}
+ for(const pkg of ['@patdx/kuromoji','fflate','lindera-wasm','parse5','entities'])v[pkg]=await version(pkg)
  const licenses=[
    ['Furigana • robmar / Robert Maron','LICENSE'],
-   ['@patdx/kuromoji 1.0.4 • Takuya Asano and contributors • bundled and adapted for inline loading','node_modules/@patdx/kuromoji/LICENSE-2.0.txt'],
+   ['@patdx/kuromoji '+v['@patdx/kuromoji']+' • Takuya Asano and contributors • bundled and adapted for inline loading','node_modules/@patdx/kuromoji/LICENSE-2.0.txt'],
    ['doublearray 0.0.2 (vendored in @patdx/kuromoji) • Takuya Asano','docs/notices/doublearray-license.txt'],
-   ['MeCab-IPADIC 2.7.0-20070801 via kuromoji 0.1.2 • NAIST','node_modules/kuromoji/NOTICE.md'],
-   ['fflate 0.8.3','node_modules/fflate/LICENSE'],
-   ['lindera-wasm 7.4.2','node_modules/lindera-wasm/LICENSE'],
-   ['parse5 8.1.1','node_modules/parse5/LICENSE'],
-   ['entities 9.0.0','node_modules/entities/LICENSE']
+   ['MeCab-IPADIC 2.7.0-20070801 via @patdx/kuromoji '+v['@patdx/kuromoji']+' • NAIST','docs/notices/ipadic-notice.txt'],
+   ['fflate '+v.fflate,'node_modules/fflate/LICENSE'],
+   ['lindera-wasm '+v['lindera-wasm'],'node_modules/lindera-wasm/LICENSE'],
+   ['parse5 '+v.parse5,'node_modules/parse5/LICENSE'],
+   ['entities '+v.entities,'node_modules/entities/LICENSE']
  ]
  const parts=['Bundled JavaScript has been repackaged for offline use. Third-party components retain their own terms.']
  for(const [label,path] of licenses){
@@ -59,6 +66,6 @@ export async function loadAssets(read=readFile){
    if(text.trim().length<100)throw Error('missing license: '+label)
    parts.push(label+'\n'+text)
  }
- parts.push('UniDic 2.1.2 • Lindera 7.4.2\n'+unidic)
+ parts.push('UniDic 2.1.2 • Lindera '+v['lindera-wasm']+'\n'+unidic)
  return {payload:{ipadic,wasm,zip},notices:parts.join('\n\n')}
 }

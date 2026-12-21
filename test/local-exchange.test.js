@@ -168,7 +168,7 @@ test('画像の前後は依頼に含め、画像をまたぐ提案は拒む',asy
 
 test('辛いと人気の四例では空回答でも四箇所を確認し、選んだ二箇所だけ直す',async()=>{
  const {analyzeLocal,confirmVowels}=await import('../src/local/reading-evidence.js')
- const {readyAnalyzers}=await import('../src/analyze.js')
+ const {readyAnalyzers}=await import('./node-analyze.js')
  const doc=parseSource('辛い唐辛子。\n仕事が辛い。\n人気のない夜道。\n人気のある歌手。')
  const s=new Session(doc,confirmVowels(analyzeLocal(doc.text,doc.locked,await readyAnalyzers())))
  assert.equal(s.remaining,4)

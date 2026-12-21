@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFile,mkdtemp,writeFile} from 'node:fs/promises'
-import {join,resolve} from 'node:path'
+import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
@@ -335,8 +335,6 @@ try{
  await click('add')
  await el('preview').waitFor()
  assert.equal(await page.evaluate(()=>window.__assetInits),1)
- await page.goto(pathToFileURL(resolve('preview/index.html')).href)
- assert((await page.locator('main').innerText()).length>80)
  assert.deepEqual(errors,[])
  console.log('編集画面・言語・応答・復元 OK')
 }finally{await browser.close()}

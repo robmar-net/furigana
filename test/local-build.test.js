@@ -18,7 +18,7 @@ test('単一 HTML の不足、外部参照、閉じタグ、私的ファイル�
  assert.throws(()=>pack(template+'<script src="remote.js"></script>',fields))
  assert.throws(()=>checkInput('workspace/jobs/private.js'))
  assert.throws(()=>checkInput('node_modules/unknown/index.js'))
- assert.throws(()=>checkInput('src/reader.js'))
+ assert.throws(()=>checkInput('src/setup.js'))
  assert.doesNotThrow(()=>checkInput('src/local/reading-evidence.js'))
  assert.doesNotThrow(()=>checkInput('src/local/recovery.js'))
  assert.throws(()=>checkInput('src/local/recovery.json'))
@@ -126,6 +126,9 @@ test('CLI の --out 指定で furigana.html と SHA256SUMS だけを生成し、
    assert.equal(await readFile(join(dir,'SHA256SUMS'),'utf8'),sha+'  furigana.html\n')
    const text=html.toString('utf8')
    assert(text.includes('Takuya Asano'))
+   assert(text.includes('NAIST'))
+   assert(text.includes('ICOT'))
+   assert(!text.includes('kuromoji 0.1.2'))
    assert(text.includes('autocomplete="off"'))
    assert.throws(()=>execFileSync(process.execPath,['src/local/build.js','--unknown'],{stdio:'pipe'}))
  }finally{

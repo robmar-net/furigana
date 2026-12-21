@@ -83,37 +83,3 @@ export function review(job,rows,choices,extraRisks){
  })
  return items
 }
-
-// 保存時も再読込時も同じ確認項目と判断から公開用の差分を再計算する。
-function decisions(job,proposals,choices){
- check(Array.isArray(choices),'pending')
- const items=review(job,proposals,choices)
- const edits=items.filter(x=>x.row&&x.action!=='keep').map(({row,action})=>{
-   const reading=action==='omit'?'?':action==='use'?row[3]:action.slice(7)
-   return [...row.slice(0,3),reading]
- }).sort((a,b)=>a[0]-b[0])
- return {items,edits}
-}
-export function approve(job,proposals,choices){
- const {edits}=decisions(job,proposals,choices)
- return {v:2,approved:true,job:job.id,article:job.key,revision:job.revision,proposals,choices,edits}
-}
-export function reopen(job,approval){
- check(approval?.v===2&&approval.approved===true&&approval.job===job.id&&approval.article===job.key&&approval.revision===job.revision,'mismatch')
- const {items,edits}=decisions(job,approval.proposals,approval.choices)
- check(JSON.stringify(approval.edits)===JSON.stringify(edits),'invalid')
- return items
-}
-export function readings(job,approval){
- reopen(job,approval)
- const edits=new Map(approval.edits.map(row=>[row[0],row]))
- const output=job.text.map(()=>[])
- for(let id=1;id<=job.spans.length;id++){
-   const t=job.spans[id-1],row=edits.get(id)
-   if(row){
-     if(row[3]!=='?')output[t.line].push([t.start,t.start+Array.from(row[2]).length,row[3]])
-     id=row[1]
-   }else if(!['-','?'].includes(t.reading))output[t.line].push([t.start,t.end,t.reading])
- }
- return output
-}

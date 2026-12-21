@@ -2,82 +2,206 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync,existsSync} from 'node:fs'
 import {dirname,join} from 'node:path'
+
 const text=p=>readFileSync(p,'utf8')
-test('手順書、表示例、権利表記を確認する',()=>{
- const pkg=JSON.parse(text('package.json'))
+const pkg=JSON.parse(text('package.json'))
+const lock=JSON.parse(text('package-lock.json'))
+
+// YAML の run: ブロック（単一行とブロックスカラー）を抽出する。
+function runBlocks(yml){
+ const lines=yml.split('\n'),blocks=[]
+ for(let i=0;i<lines.length;i++){
+   const m=lines[i].match(/^(\s*(?:-\s+)?)run:\s*(.*)$/)
+   if(!m)continue
+   const head=m[2].trim()
+   if(/^[|>]/.test(head)){
+     const indent=lines[i].indexOf('run:')
+     const body=[]
+     while(i+1<lines.length){
+       const next=lines[i+1]
+       if(next.trim()!==''&&next.search(/\S/)<=indent)break
+       body.push(next)
+       i++
+     }
+     blocks.push(body.join('\n'))
+   }else blocks.push(head)
+ }
+ return blocks
+}
+
+// YAML の jobs: 内から指定ジョブの定義を順序に依存せず切り出す。
+function jobSection(yml,name){
+ const iJobs=yml.search(/^jobs:/m)
+ assert(iJobs>0,'jobs:')
+ const m=yml.slice(iJobs).match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [A-Za-z0-9_-]+:|$(?!\\n))`,'m'))
+ assert(m,'job '+name)
+ return m[0]
+}
+
+test('ライセンス、マニフェスト、旧版ファイルの削除を確認する',()=>{
  assert.equal(pkg.license,'MIT')
  assert(text('LICENSE').includes('2026 robmar / Robert Maron'))
- for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
-   const doc=text(page)
-   for(const phrase of ['MIT','Robert Maron'])assert(doc.includes(phrase),page+' '+phrase)
-   for(const ref of doc.matchAll(/\]\(([^)]+)\)/g)){
-     const local=ref[1].split('#')[0]
-     if(local&&!local.startsWith('https://'))assert(existsSync(join(dirname(page),local)),local)
-   }
-   if(page.startsWith('docs/'))for(const phrase of ['npm ci','npm start','corrections/','npm run build','dist/','?site=portal','workspace/','site.local.json','reader.<hash>.js','--base-url','integrity','index.json','フッタ','Access-Control-Allow-Origin'])assert(doc.includes(phrase),phrase)
- }
- const credits=text('docs/credits.md')
- for(const [name,v] of Object.entries({...pkg.dependencies,...pkg.devDependencies}))assert(credits.includes(name+' '+v),name)
- for(const p of ['examples/hatena-footer.html','examples/portal.html']){
-   assert.match(text(p),/reader\.[a-f0-9]{64}\.js/)
-   for(const required of ['integrity="sha384-','crossorigin="anonymous"','referrerpolicy="no-referrer"'])assert(text(p).includes(required))
- }
- assert.equal(text('examples/hatena-footer.html').match(/<script/g).length,1)
- assert(text('examples/hosting.conf.example').includes('immutable'))
-})
-
-test('単一ファイル版から案内し、旧版と配布手順を区別する',()=>{
- for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
-   const doc=text(page)
-   assert(doc.indexOf('furigana.html')>=0&&doc.indexOf('furigana.html')<doc.indexOf('npm ci'),page)
-   for(const phrase of ['HTML編集','編集','AI','legacy','furigana-auto','node src/local/build.js'])assert(doc.includes(phrase),page+' '+phrase)
-   assert(!doc.includes('](out/furigana.html)'))
-   const ja=page.endsWith('-ja.md')||page==='README.md'
-   const top=doc.split('\n').slice(0,10).join('\n')
-   for(const link of ['https://robmar-net.github.io/furigana/','https://github.com/robmar-net/furigana/releases/latest/download/furigana.html','https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS']){
-     assert(top.includes(']('+link+')'),page+' '+link)
-   }
-   assert(doc.includes('SHA-256')&&doc.includes(ja?'未公開':'non-public'),page)
-   assert(top.includes('/wiki/Quick-Start-'+(ja?'ja':'en')+')'))
-   if(page.startsWith('docs/')){
-     assert(doc.includes('actions/workflows/pages.yml')&&doc.includes('Run workflow'))
-     assert(doc.includes('三田')&&doc.includes('にっぽんばし'))
-     assert(doc.includes(ja?'提案を断って個別に確認':'Decline and review separately'))
-   }
-   if(page.startsWith('README')){
-     assert(top.includes(ja?'記事にふりがなを付け':'Add furigana to'))
-     assert(top.includes(ja?'(README.en.md)':'(README.md)'))
-     assert(doc.includes(ja?'(docs/runbook-ja.md)':'(docs/runbook-en.md)'))
-     assert(doc.includes('/wiki/Legacy)'))
-     assert.doesNotMatch(doc,/npm start|npm run build|corrections\//)
-   }
-   assert(doc.includes('v0.1.1')&&doc.includes('>|')&&doc.includes('TXT'))
- }
-})
-
-test('単一ファイル版の全ブラウザー試験をビルド後に実行し、版と手順をそろえる',()=>{
- const pkg=JSON.parse(text('package.json')),lock=JSON.parse(text('package-lock.json'))
- assert.equal(pkg.scripts['test:local'],'node src/local/build.js && node test/local-browser.js')
- assert(pkg.scripts['test:browser'].includes('test/publishing.browser.js'))
  assert.equal(pkg.version,lock.version)
  assert.equal(pkg.version,lock.packages[''].version)
- for(const page of ['docs/runbook-ja.md','docs/runbook-en.md','README.md','README.en.md']){
-   const doc=text(page)
-   const ja=page.endsWith('-ja.md')||page==='README.md'
-   for(const phrase of ['furigana-private-review.json',ja?'確認ファイルを開く':'Open review file',ja?'確認ファイルを保存':'Save review file',ja?'暗号化':'unencrypted'])assert(doc.includes(phrase),page+' '+phrase)
-   assert.doesNotMatch(doc,/Closing the tab ends the session|タブを閉じると作業中の内容は消えます/)
-   if(page.startsWith('docs/'))for(const phrase of ['npm run test:local','32 MB','10,000','4 MB','2 MB','[f:id:','辛い','人気','最中','もなか','WEBKIT_EXECUTABLE','CHROMIUM_EXECUTABLE'])assert(doc.includes(phrase),phrase)
+ assert.equal(pkg.engines?.node,'>=22.13.0')
+ assert.deepEqual(Object.keys(pkg.dependencies).sort(),['@patdx/kuromoji','fflate','lindera-wasm','parse5'])
+ assert.deepEqual(Object.keys(pkg.scripts).sort(),['build','setup','test','test:browser','test:clean','test:corpus'])
+ assert.equal(pkg.scripts.build,'node src/local/build.js')
+ assert.equal(pkg.scripts['test:browser'],'node test/local-browser.js')
+ for(const p of ['examples','preview','docs/images','docs/guide-ja.md','docs/guide-en.md','src/server.js','src/reader.js','src/analyze.js','src/job.js','src/build.js','operator/editor.js','test/publishing.browser.js','test/analyze.test.js']){
+   assert(!existsSync(p),p)
+ }
+ for(const p of ['docs/notices/doublearray-license.txt','docs/notices/ipadic-notice.txt']){
+   assert(existsSync(p),p)
  }
 })
 
-test('CI は両 Node 系列で監査・辞書・両ブラウザー試験・新規導入を確認する',()=>{
- const workflow=text('.github/workflows/ci.yml')
- assert.match(workflow,/node: \['22\.13\.0', '24\.x'\]/)
- for(const check of ['npm ci','npm audit --audit-level=high','npm run setup','npm test','npm run test:corpus','npm run test:browser','npm run test:local','npm run test:clean']){
-   assert(workflow.includes('run: '+check+'\n')||check==='npm ci'&&workflow.includes('run: npm ci '),check)
+test('公開文書の相対リンク、権利表記、セキュリティポリシーを確認する',()=>{
+ const docs=['README.md','README.en.md','docs/runbook-ja.md','docs/runbook-en.md','docs/maintainer-ja.md','docs/maintainer-en.md','docs/credits.md','SECURITY.md']
+ for(const page of docs){
+   const doc=text(page)
+   assert(!doc.includes('](out/furigana.html)'),page)
+   for(const ref of doc.matchAll(/\]\(([^)]+)\)/g)){
+     const local=ref[1].split('#')[0]
+     if(local&&!local.startsWith('https://'))assert(existsSync(join(dirname(page),local)),page+' -> '+local)
+   }
  }
- for(const name of ['chromium','webkit'])assert(workflow.includes(name+'.executablePath()'))
- assert.match(workflow,/\.cache\/ms-playwright/)
- assert.match(workflow,/steps\.dictionary\.outputs\.sha/)
- assert.doesNotMatch(workflow,/pull_request_target|continue-on-error|contents: write/)
+ const entities=lock.packages['node_modules/entities']?.version
+ assert(entities,'entities version')
+ const credits=text('docs/credits.md')
+ for(const [name,v] of Object.entries({...pkg.dependencies,...pkg.devDependencies,entities,doublearray:'0.0.2'})){
+   assert(credits.includes(name+' '+v),name)
+ }
+ for(const phrase of ['notices/ipadic-notice.txt','notices/doublearray-license.txt','out of Git and shared files']){
+   assert(credits.includes(phrase),phrase)
+ }
+ for(const forbidden of ['kuromoji 0.1.2','ipaddr.js','jsdom','配信用','hosted tools','The reader runs without those packages','out of the public folder']){
+   assert(!credits.includes(forbidden),forbidden)
+ }
+ const security=text('SECURITY.md')
+ for(const phrase of ['## 脆弱性を見つけたら','## Report a vulnerability privately','SHA256SUMS',"'wasm-unsafe-eval'",'robmar-net.github.io','legacy']){
+   assert(security.includes(phrase),phrase)
+ }
+ for(const forbidden of ['127.0.0.1','corrections/','dist/']){
+   assert(!security.includes(forbidden),forbidden)
+ }
+})
+
+test('README、手順書、保守手順の役割分担と旧版記述の除去を確認する',()=>{
+ const releaseLinks=[
+   'https://robmar-net.github.io/furigana/',
+   'https://github.com/robmar-net/furigana/releases/latest/download/furigana.html',
+   'https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS'
+ ]
+ for(const page of ['README.md','README.en.md']){
+   const doc=text(page),ja=page==='README.md'
+   const top=doc.split('\n').slice(0,10).join('\n')
+   assert(doc.indexOf('furigana.html')>=0&&doc.indexOf('furigana.html')<doc.indexOf('npm ci'),page)
+   for(const link of releaseLinks)assert(top.includes(']('+link+')'),page+' '+link)
+   assert(top.includes('/wiki/Quick-Start-'+(ja?'ja':'en')+')'),page)
+   for(const phrase of [
+     'npm run setup','npm run build',
+     ja?'docs/runbook-ja.md#保存したファイルを確認する':'docs/runbook-en.md#check-the-download',
+     ja?'(docs/runbook-ja.md)':'(docs/runbook-en.md)',
+     ja?'(docs/maintainer-ja.md)':'(docs/maintainer-en.md)',
+     '/wiki/Legacy)','furigana-private-review.json','MIT','Robert Maron'
+   ])assert(doc.includes(phrase),page+' '+phrase)
+   for(const forbidden of ['npm start','test:local','node src/local/build.js','v0.1.1','corrections/','site.local.json']){
+     assert(!doc.includes(forbidden),page+' '+forbidden)
+   }
+ }
+ for(const page of ['docs/runbook-ja.md','docs/runbook-en.md']){
+   const doc=text(page),ja=page.endsWith('-ja.md')
+   const top=doc.split('\n').slice(0,10).join('\n')
+   for(const link of releaseLinks)assert(top.includes(']('+link+')'),page+' '+link)
+   assert(top.includes('/wiki/Quick-Start-'+(ja?'ja':'en')+')'),page)
+   assert(doc.includes(ja?'### 保存したファイルを確認する':'### Check the download'),page)
+   const maintLink=ja?'(maintainer-ja.md)':'(maintainer-en.md)'
+   assert(top.includes(maintLink),page+' top '+maintLink)
+   assert(doc.lastIndexOf(maintLink)>top.length,page+' footer '+maintLink)
+   for(const phrase of [
+     'furigana-private-review.json','32 MB','10,000','4 MB','2 MB',
+     '[f:id:','HTML編集','編集','furigana-auto','MIT','Robert Maron'
+   ])assert(doc.includes(phrase),page+' '+phrase)
+   for(const forbidden of [
+     'npm ci','npm start','npm run build','npm run ','npm test','node src/',
+     'test:local','corrections/','site.local.json','reader.<hash>.js','--base-url',
+     'v0.1.1','v0.2.0','v0.2.1','v0.3.0','guide-ja.md','guide-en.md','examples/','preview/'
+   ])assert(!doc.includes(forbidden),page+' '+forbidden)
+ }
+ for(const page of ['docs/maintainer-ja.md','docs/maintainer-en.md']){
+   const doc=text(page),ja=page.endsWith('-ja.md')
+   for(const phrase of [
+     ja?'(maintainer-en.md)':'(maintainer-ja.md)',
+     'npm ci','npm run setup','npm run build','npm test','npm run test:corpus','npm run test:browser','npm run test:clean',
+     'npm audit --omit=dev --audit-level=high','CHROMIUM_EXECUTABLE','WEBKIT_EXECUTABLE',
+     'actions/workflows/pages.yml','Run workflow','curl','--compressed','v0.2.1','legacy','MIT','Robert Maron'
+   ])assert(doc.includes(phrase),page+' '+phrase)
+   for(const forbidden of ['npm start','test:local','v0.1.1','v0.2.0','guide-ja.md','guide-en.md','site.local.json','corrections/']){
+     assert(!doc.includes(forbidden),page+' '+forbidden)
+   }
+ }
+})
+
+test('CI と Pages ワークフローの権限分離・ピン留め・安全性を確認する',()=>{
+ const ci=text('.github/workflows/ci.yml')
+ const pages=text('.github/workflows/pages.yml')
+ for(const [name,wf] of [['ci.yml',ci],['pages.yml',pages]]){
+   const uses=[...wf.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map(m=>m[1])
+   assert(uses.length>0,name)
+   for(const u of uses)assert.match(u,/@[0-9a-f]{40}$/,name+' '+u)
+   assert(!wf.includes('ubuntu-latest'),name)
+   assert(wf.includes('ubuntu-24.04'),name)
+   assert(wf.includes('timeout-minutes:'),name)
+   assert.doesNotMatch(wf,/pull_request_target|continue-on-error/,name)
+ }
+ assert.match(ci,/node: \['22\.13\.0', '24\.x'\]/)
+ for(const phrase of [
+   'npm ci --engine-strict --no-audit','npm audit --omit=dev --audit-level=high',
+   'steps.dictionary.outputs.sha','npm run setup','npm test','npm run test:corpus',
+   'npm run build','cmp ','npm run test:browser','npm run test:clean',
+   'chromium.executablePath()','webkit.executablePath()','.cache/ms-playwright'
+ ])assert(ci.includes(phrase),'ci.yml '+phrase)
+ assert(ci.indexOf('npm run build')<ci.indexOf('npm run test:browser'))
+ assert(ci.indexOf('cmp ')<ci.indexOf('npm run test:browser'))
+ assert(!ci.includes('npm run test:local'))
+ assert(!ci.includes('contents: write'))
+
+ // 行頭アンカーでヘッダーと 4 ジョブを順序に依存せず切り出して検証する。
+ const iJobs=pages.search(/^jobs:/m)
+ assert(iJobs>0)
+ const header=pages.slice(0,iJobs)
+ const [buildJob,releaseJob,rollbackJob,deployJob]=['build','release','verify-rollback','deploy'].map(n=>jobSection(pages,n))
+
+ assert.match(header,/^permissions:\s*\{\}/m)
+ assert.match(header,/^  push:/m)
+ assert(header.includes("'v[0-9]+.[0-9]+.[0-9]+'"))
+ assert.match(header,/^  workflow_dispatch:/m)
+ assert.doesNotMatch(header,/^\s+release:/m)
+
+ for(const [name,wf,min] of [['ci.yml',ci,1],['pages.yml',pages,4]]){
+   const blocks=runBlocks(wf)
+   assert(blocks.length>=min,name)
+   for(const block of blocks)assert.doesNotMatch(block,/\$\{\{/,name)
+ }
+ assert(rollbackJob.includes('TAG: ${{ inputs.tag }}'))
+
+ for(const [label,section] of [['build',buildJob],['release',releaseJob],['verify-rollback',rollbackJob]]){
+   assert(section.includes('GH_TOKEN: ${{ github.token }}'),label)
+ }
+ assert(buildJob.includes('compare/main...$GITHUB_SHA'))
+ assert(buildJob.includes('retention-days: 1'))
+
+ assert(releaseJob.includes('contents: write'))
+ assert(releaseJob.includes('working-directory: release-assets'))
+ assert(releaseJob.includes('gh release create'))
+ assert(!releaseJob.includes('actions/checkout'))
+ assert(!releaseJob.includes('npm '))
+
+ assert(rollbackJob.includes('select(.draft == false and .prerelease == false)'))
+ assert(!pages.includes('v0.2.0'))
+ assert(!pages.includes('3357091a7d5f69eb6f6418f4b6b3598189bbfd9927b9d4ad7eaf3bcb11176840'))
+
+ assert(deployJob.includes('always() && !cancelled()'))
+ assert(deployJob.includes('curl -fsSL --compressed'))
 })

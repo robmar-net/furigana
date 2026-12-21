@@ -8,10 +8,16 @@ import os from 'node:os'
 // Git 管理下の自作ファイルのみを、未使用のフォルダーへコピーする。
 const cwd=await mkdtemp(join(os.tmpdir(),'furi-clean-'))
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)
+// 機密情報・生成物・バイナリ・廃止済み経路の混入を検出する。
+const forbidden=[
+ /(?:^|\/)(?:vendor|workspace|corrections|node_modules|out|dist|\.maister|private|articles|maps|dict|dictionaries|coverage|test-results|playwright-report|\.venv|__pycache__|examples|preview)\//i,
+ /(?:^|\/)docs\/images\//i,
+ /(?:^|\/)(?:AGENTS\.md|CLAUDE\.md|furigana\.html|SHA256SUMS|site\.local\.json|\.dist-[^/]+|\.env(?:\.[^/]+)?|\.DS_Store|furigana-private-review[^/]*\.json)$/i,
+ /(?:-request\.txt|-corrections\.(?:txt|json)|-map\.json|\.(?:pem|key|p12|pfx|wasm|zip|dat|dat\.gz|gz|tmp|log))$/i
+]
 for(const name of files){
- assert(/^(?:\.gitignore|\.github\/workflows\/(?:ci|pages)\.yml|README(?:\.en)?\.md|LICENSE|SECURITY\.md|package(?:-lock)?\.json|docs\/images\/(?:(?:article|request|review|saved)-(?:ja|en)|reader-(?:off|on))\.png|docs\/notices\/[\w.-]+\.txt|(?:test|docs|operator|examples|preview|src)\/[\w./-]+\.(?:js|md|html|css|example))$/.test(name),name)
- assert(!/(?:^|\/)(?:vendor|workspace|corrections|node_modules|out|dist|\.maister)\//.test(name),name)
- assert(!name.endsWith('/furigana.html')&&name!=='furigana.html',name)
+ assert(!name.startsWith('/')&&!name.split('/').includes('..'),name)
+ for(const rule of forbidden)assert(!rule.test(name),name)
  const target=join(cwd,name)
  await mkdir(dirname(target),{recursive:true})
  await copyFile(name,target)
@@ -22,12 +28,11 @@ run('npm','ci','--no-fund','--no-audit')
 run('npm','run','setup')
 run(process.execPath,'--input-type=module','-e',[
  "globalThis.fetch=()=>{throw Error('offline')}",
- "const {analyze}=await import('./src/analyze.js')",
+ "const {analyze}=await import('./test/node-analyze.js')",
  "if(!(await analyze(['仕事で'])).spans[0]?.supported)throw Error('offline analysis')"
 ].join(';'))
 run(process.execPath,'--test','test/distribution.test.js')
-run(process.execPath,'test/publishing.browser.js')
-run(process.execPath,'src/local/build.js')
+run('npm','run','build')
 assert.deepEqual((await readdir(join(cwd,'out'))).sort(),['SHA256SUMS','furigana.html'])
 const sha=createHash('sha256').update(await readFile(join(cwd,'out','furigana.html'))).digest('hex')
 assert.equal(await readFile(join(cwd,'out','SHA256SUMS'),'utf8'),sha+'  furigana.html\n')

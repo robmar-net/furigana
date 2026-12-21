@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {build} from 'esbuild'
 import {chromium,webkit} from 'playwright'
 import {loadAssets} from '../src/local/assets.js'
-import {analyze} from '../src/analyze.js'
+import {analyze} from './node-analyze.js'
 
 const text=['一人で歩いた。','四月一日','四月八日','本を一冊買った。','𠮷野家','東京','の日本橋。','大阪','の日本橋。','学校に行った。','調査を行った。','雪が降る。','今日の空は青い。','駅から学校へ。','東京の日本橋。大阪の日本橋。','東京都の三田駅。兵庫県の三田駅。','映画','説明','性','可能性','成員','私','何','辛い唐辛子。','仕事が辛い。','人気のない夜道。','人気のある歌手。','名は秘密。']
 const locked=[5,7]

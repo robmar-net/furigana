@@ -11,16 +11,10 @@ __pycache__/
 private/
 workspace/
 articles/
-corrections/
-maps/
 *-request.txt
-*-corrections.txt
-*-corrections.json
-*-map.json
 furigana-private-review*.json
 
 # 生成物とローカル設定
-dist/
 out/
 coverage/
 test-results/
@@ -31,8 +25,6 @@ playwright-report/
 .DS_Store
 *.log
 
-# 公開設定ではない個別設定と一時ファイル
-/site.local.json
-/.dist-*
+# 一時ファイルとアーカイブ
 *.tmp
 *.zip

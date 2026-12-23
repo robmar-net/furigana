@@ -1,5 +1,5 @@
 import {initialize} from './engine.js'
-import {analyzeLocal,confirmVowels} from './reading-evidence.js'
+import {analyzeText} from '../analysis-core.js'
 
 let engine
 self.onmessage=async({data})=>{
@@ -8,7 +8,7 @@ self.onmessage=async({data})=>{
    if(assets){
      engine=await initialize(assets,progress=>postMessage({progress}))
      postMessage({ready:true})
-   }else postMessage({id,value:confirmVowels(analyzeLocal(text,locked,engine))})
+   }else postMessage({id,value:analyzeText(text,locked,engine)})
  }catch{
    postMessage({id,error:assets?'load':'analysis'})
  }

@@ -2,19 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {analyzeText} from '../src/analysis-core.js'
 import {review} from '../src/review.js'
-import {Session,target} from '../src/local/session.js'
+import {Session} from '../src/local/session.js'
 import {parseSource,removeGenerated} from '../src/local/source.js'
-import {readReview,saveReview} from '../src/local/recovery.js'
-test('同じ語の一方を直し、再度追加しても変更せず全解除できる',()=>{
+
+test('同じ語の一方を直し、再度開いて生成ルビを編集・全解除できる',()=>{
  const raw='日本橋。日本橋。'
- const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[],places:[0,1].map(index=>({index,readings:["にほんばし","にっぽんばし"]}))})
- // 旧版の確認件数を変えず、単一ファイル版では地名ごとに確認する。
- assert.equal(review(s.job,[]).length,0)
- assert.equal(s.remaining,2)
- s.proposals(s.snapshot().job,[])
- assert.equal(s.remaining,2)
- s.choose(s.items[0],'keep')
- assert.throws(()=>s.output())
+ const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[]})
+ assert.equal(review(s.job,[]).items.length,0)
+ assert.equal(s.remaining,0)
+ assert.deepEqual(s.proposals(s.snapshot().job,[]),{appliedCount:0,skipped:[]})
  s.edit(s.ranges[1],'にっぽんばし')
  assert(s.output().includes('にほんばし'))
  assert(s.output().includes('にっぽんばし'))
@@ -25,59 +21,98 @@ test('同じ語の一方を直し、再度追加しても変更せず全解除�
  assert.equal(opened.output().match(/<ruby /g).length,1)
  assert.equal(removeGenerated(parseSource(opened.output())),raw)
 })
-test('未知語、数字、失敗行は AI を使わなくても確認する',()=>{
- const s=new Session(parseSource('四月。𠮷。\n空'),{spans:[{line:0,start:0,end:2,word:'四月',reading:'しがつ'},{line:0,start:3,end:4,word:'𠮷',reading:'?'}],guards:[[1,1]],warnings:[{line:1,kind:'baseline'}]})
- assert.equal(s.remaining,3)
- assert.throws(()=>s.output())
+
+test('未知語、数字、文脈境界、失敗行は確認対象になり、未確定のままでも output できる',()=>{
+ const s=new Session(parseSource('<ruby>前<rt>まえ</rt></ruby>駅。四月。𠮷。\n空'),{
+   spans:[
+     {line:1,start:0,end:1,word:'駅',reading:'えき'},
+     {line:1,start:2,end:4,word:'四月',reading:'しがつ'},
+     {line:1,start:5,end:6,word:'𠮷',reading:'?'}
+   ],
+   guards:[],warnings:[{line:2,kind:'baseline'}]
+ })
+ assert.equal(s.remaining,4)
+ assert.deepEqual(s.items.map(i=>i.kind||i.reasons[0]),['context','number','unknown','baseline'])
+ // 未確認が残っていても output() は例外を投げず、未知語「𠮷」と失敗行は素の文字列で出す。
+ const draft=s.output()
+ assert(draft.includes('<ruby class="furigana-auto">駅<rt>えき</rt></ruby>'))
+ assert(draft.includes('<ruby class="furigana-auto">四月<rt>しがつ</rt></ruby>'))
+ assert(draft.includes('。𠮷。\n空'))
  s.choose(s.items[0],'keep')
- s.edit(s.ranges[1],'よし')
+ s.choose(s.items[1],'keep')
+ s.edit(s.ranges[2],'よし')
  assert.equal(s.remaining,1)
- s.choose(s.items[2],'ack')
- s.edit({line:1,start:0,end:1,word:'空'},'そら')
- assert(s.output().includes('そら'))
+ s.choose(s.items[3],'ack')
+ s.edit({line:2,start:0,end:1,word:'空'},'そら')
+ assert(s.output().includes('𠮷<rt>よし</rt>'))
+ assert(s.output().includes('空<rt>そら</rt>'))
  assert.throws(()=>s.edit(s.ranges[0],'<b>'))
 })
 
-test('辞書の照合失敗は現在の読みを保持し、手動ルビの警告も消さない',()=>{
- const s=new Session(parseSource('<ruby>町<rt>まち</rt></ruby>三田'),{
-   spans:[{line:1,start:0,end:2,word:'三田',reading:'みた'}],guards:[[1,1]],warnings:[],places:[{index:0,readings:[]}]})
- assert.deepEqual(s.items[0].reasons.sort(),['context','placeLookup'])
- assert.deepEqual(s.items[0].candidates,[])
- assert.throws(()=>s.output())
- s.choose(s.items[0],'keep')
- assert.match(s.output(),/三田<rt>みた/)
-})
-
-test('一文字の別読み、助数詞、照合失敗と行警告は残し、同じ箇所は一度だけ聞く',()=>{
- const spans=['一','冊','角','方'].map((word,start)=>({word,start,line:0,end:start+1,reading:['いち','さつ','かど','かた'][start]}))
- const s=new Session(parseSource('一冊角方'),{spans,guards:[[1,2],[4,4]],warnings:[{line:0,kind:'baseline'}],
-   common:[{index:2,readings:['かど','つの']},{index:3,readings:[]}]})
- assert.equal(s.remaining,4)
- assert.deepEqual(s.items[1].reasons,['unconfirmed','common'])
- assert.deepEqual(s.items[2].reasons,['commonLookup'])
- assert.deepEqual(s.items[0].reasons,['number'])
- s.choose(s.items[1],'omit')
- assert.equal(s.remaining,3)
- assert.throws(()=>s.output())
-})
-
-test('currentJob が guards の位置を保ち、保護語への AI 提案を batch から除外する',()=>{
- const s=new Session(parseSource('東京。映画、雨'),{
-  spans:[{line:0,start:3,end:5,word:'映画',reading:'えいが'},{line:0,start:6,end:7,word:'雨',reading:'あめ'}],
-  guards:[[1,1]],warnings:[]
+test('acceptRemaining が結合案の originals を展開しつつ全未決を安全に確定し、AI 変更を適用しない',()=>{
+ const raw='仕事。𠮷駅。一冊空\n失敗行'
+ const s=new Session(parseSource(raw),{
+   spans:[
+     {line:0,start:0,end:2,word:'仕事',reading:'しごと'},
+     {line:0,start:3,end:4,word:'𠮷',reading:'?'},
+     {line:0,start:4,end:5,word:'駅',reading:'えき'},
+     {line:0,start:6,end:7,word:'一',reading:'いち'},
+     {line:0,start:7,end:8,word:'冊',reading:'さつ'},
+     {line:0,start:8,end:9,word:'空',reading:'そら'}
+   ],
+   guards:[[1,1],[3,3],[6,6]],
+   warnings:[{line:1,kind:'baseline'}]
  })
+ const res=s.proposals(s.snapshot().job,[
+   [1,1,'仕事','ばか'],
+   [2,3,'𠮷駅','よしえき'],
+   [4,6,'一冊空','いっさつそら']
+ ])
+ assert.deepEqual(res,{appliedCount:3,skipped:[]})
+ assert.equal(s.items[1].merged,true)
+ assert.equal(s.items[2].merged,true)
+ s.acceptRemaining()
+ assert.equal(s.remaining,0)
+ const out=s.output()
+ assert(out.includes('仕事<rt>しごと</rt>'))
+ assert(!out.includes('ばか'))
+ assert(!out.includes('よしえき'))
+ assert(!out.includes('いっさつそら'))
+ assert(out.includes('。𠮷<ruby class="furigana-auto">駅<rt>えき</rt></ruby>'))
+ assert(out.endsWith('\n失敗行'))
+})
+
+test('currentJob が guards と省略符号を保ち、snapshot の identity を keep/ack で崩さない',()=>{
+ const s=new Session(parseSource('東京。映画、𠮷\n雨'),{
+   spans:[
+     {line:0,start:3,end:5,word:'映画',reading:'えいが'},
+     {line:0,start:6,end:7,word:'𠮷',reading:'?'}
+   ],
+   guards:[[1,1]],warnings:[{line:1,kind:'baseline'}]
+ })
+ const beforeId=s.snapshot().identity
+ s.choose(s.items[0],'keep')
+ s.choose(s.items[1],'ack')
+ assert.equal(s.snapshot().identity,beforeId)
+
  assert.deepEqual(s.currentJob().guards,[[1,1]])
  s.edit({line:0,start:0,end:2,word:'東京'},'とうきょう')
+ assert.notEqual(s.snapshot().identity,beforeId)
  assert.deepEqual(s.currentJob().guards,[[2,2]])
  s.proposals(s.snapshot().job,[[2,2,'映画','かつどう']])
  assert.equal(s.items[0].flag,true)
  assert.equal(s.batchable.length,0)
  s.batch()
  assert.equal(s.ranges[1].reading,'えいが')
+
+ // 手動で省略した漢字は '-'、未編集の未知語は '?' として currentJob に渡す。
+ s.edit(s.ranges[1],null)
+ assert.deepEqual(s.currentJob().spans.map(x=>[x.word,x.reading]),[['東京','とうきょう'],['映画','-'],['𠮷','?']])
+
  // 保護語より前の二範囲を手動で結合しても、保護語の guards 番号が正しく詰まる。
  const merged=new Session(parseSource('日本橋駅。映画'),{
-  spans:[['日本',0,2,'にほん'],['橋',2,3,'はし'],['駅',3,4,'えき'],['映画',5,7,'えいが']].map(([word,start,end,reading])=>({line:0,word,start,end,reading})),
-  guards:[[3,4]],warnings:[]
+   spans:[['日本',0,2,'にほん'],['橋',2,3,'はし'],['駅',3,4,'えき'],['映画',5,7,'えいが']].map(([word,start,end,reading])=>({line:0,word,start,end,reading})),
+   guards:[[3,4]],warnings:[]
  })
  assert.deepEqual(merged.currentJob().guards,[[3,4]])
  merged.edit({line:0,start:0,end:3,word:'日本橋'},'にほんばし')
@@ -89,8 +124,8 @@ test('currentJob が guards の位置を保ち、保護語への AI 提案を ba
 test('結合提案は元のリスクを復元し、送り仮名付きの単一案と解決済み範囲は結合扱いにしない',()=>{
  // 未知語を含む結合案は originals を保持し、却下時に未知語確認を復元する。
  const unknown=new Session(parseSource('𠮷駅'),{
-  spans:[{line:0,start:0,end:1,word:'𠮷',reading:'?'},{line:0,start:1,end:2,word:'駅',reading:'えき'}],
-  guards:[[2,2]],warnings:[]
+   spans:[{line:0,start:0,end:1,word:'𠮷',reading:'?'},{line:0,start:1,end:2,word:'駅',reading:'えき'}],
+   guards:[[2,2]],warnings:[]
  })
  unknown.proposals(unknown.snapshot().job,[[1,2,'𠮷駅','よしえき']])
  assert.equal(unknown.items[0].merged,true)
@@ -102,8 +137,8 @@ test('結合提案は元のリスクを復元し、送り仮名付きの単一�
  assert.equal(unknown.items[0].row[2],'𠮷')
  // 数字表現と手動ルビ直後の文脈リスクも結合却下時に復元する。
  const num=new Session(parseSource('一冊駅'),{
-  spans:[{line:0,start:0,end:1,word:'一',reading:'いち'},{line:0,start:1,end:2,word:'冊',reading:'さつ'},{line:0,start:2,end:3,word:'駅',reading:'えき'}],
-  guards:[[1,3]],warnings:[]
+   spans:[{line:0,start:0,end:1,word:'一',reading:'いち'},{line:0,start:1,end:2,word:'冊',reading:'さつ'},{line:0,start:2,end:3,word:'駅',reading:'えき'}],
+   guards:[[1,3]],warnings:[]
  })
  num.proposals(num.snapshot().job,[[1,3,'一冊駅','いっさつえき']])
  assert.equal(num.items[0].merged,true)
@@ -111,56 +146,48 @@ test('結合提案は元のリスクを復元し、送り仮名付きの単一�
  assert.equal(num.remaining,1)
  assert.equal(num.items[0].row[2],'一冊')
  const ctx=new Session(parseSource('<ruby>町<rt>まち</rt></ruby>駅空'),{
-  spans:[{line:1,start:0,end:1,word:'駅',reading:'えき'},{line:1,start:1,end:2,word:'空',reading:'そら'}],
-  guards:[[1,2]],warnings:[]
+   spans:[{line:1,start:0,end:1,word:'駅',reading:'えき'},{line:1,start:1,end:2,word:'空',reading:'そら'}],
+   guards:[[1,2]],warnings:[]
  })
- ctx.proposals(ctx.snapshot().job,[[1,2,'駅空','うまやそら']])
+ ctx.proposals(ctx.snapshot().job,[[1,2,'駅空','?']])
  assert.equal(ctx.items[0].merged,true)
+ assert(ctx.items[0].reasons.includes('omission'))
+ assert(ctx.items[0].reasons.includes('context'))
  ctx.choose(ctx.items[0],'keep')
  assert.equal(ctx.remaining,1)
  assert.equal(ctx.items[0].row[2],'駅')
+ // 元の項目がすべて解決済みなら再提案は merged にならない。
+ ctx.choose(ctx.items[0],'keep')
+ assert.equal(ctx.remaining,0)
+ ctx.proposals(ctx.snapshot().job,[[1,2,'駅空','うまやそら']])
+ assert.equal(ctx.items[0].merged,false)
+ assert.equal(ctx.items[0].originals,undefined)
  // 送り仮名 tail を持つ単一範囲の AI 修正は結合扱いにせず batchable に残す。
  const verb=new Session(parseSource('行った'),{
-  spans:[{line:0,start:0,end:2,word:'行っ',reading:'おこなっ'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:2,word:'行っ',reading:'おこなっ'}],guards:[],warnings:[]
  })
  verb.proposals(verb.snapshot().job,[[1,1,'行った','いった']])
  assert.equal(verb.items[0].merged,false)
  assert.equal(verb.batchable.length,1)
- // 元の項目がすべて解決済みなら再提案は merged にならず、omission 理由も消えない。
- const place=new Session(parseSource('日本橋駅'),{
-  spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'},{line:0,start:3,end:4,word:'駅',reading:'えき'}],
-  guards:[[1,2]],warnings:[],places:[{index:0,readings:['にほんばし','にっぽんばし']}]
- })
- place.proposals(place.snapshot().job,[[1,2,'日本橋駅','?']])
- assert.equal(place.items[0].merged,true)
- assert(place.items[0].reasons.includes('omission'))
- assert(place.items[0].reasons.includes('place'))
- place.choose(place.items[0],'keep')
- place.choose(place.items[0],'keep')
- assert.equal(place.remaining,0)
- place.proposals(place.snapshot().job,[[1,2,'日本橋駅','にっぽんばしえき']])
- assert.equal(place.items[0].merged,false)
- assert.equal(place.items[0].originals,undefined)
 })
 
-test('Omit 後の部分編集・複数範囲数字の分割・大きな文書での検証を正しく扱う',async()=>{
+test('Omit 後の部分編集・複数範囲数字の分割・大きな文書での検証を正しく扱う',()=>{
  // Omit 済みの非生成範囲は部分編集できるが、未編集の未知語範囲は overlap のまま拒む。
  const omitted=new Session(parseSource('日本橋'),{
-  spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'}],guards:[[1,1]],warnings:[]
  })
- omitted.choose(omitted.items[0],'omit')
+ omitted.edit(omitted.ranges[0],null)
  assert.doesNotThrow(()=>omitted.edit({line:0,start:0,end:2,word:'日本'},'にほん'))
  assert.equal(omitted.output(),'<ruby class="furigana-auto">日本<rt>にほん</rt></ruby>橋')
  const untouched=new Session(parseSource('𠮷橋'),{
-  spans:[{line:0,start:0,end:2,word:'𠮷橋',reading:'?'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:2,word:'𠮷橋',reading:'?'}],guards:[],warnings:[]
  })
  assert.throws(()=>untouched.edit({line:0,start:0,end:1,word:'𠮷'},'よし'),e=>e.reason==='overlap')
  // 複数範囲の数字表現を部分編集すると、残りの漢字部分が pending として置き換わる。
- const dateAnalysis={
-  spans:[{line:0,start:0,end:2,word:'四月',reading:'しがつ'},{line:0,start:2,end:4,word:'一日',reading:'いちにち'}],
-  guards:[[1,2]],warnings:[]
- }
- const date=new Session(parseSource('四月一日'),dateAnalysis)
+ const date=new Session(parseSource('四月一日'),{
+   spans:[{line:0,start:0,end:2,word:'四月',reading:'しがつ'},{line:0,start:2,end:4,word:'一日',reading:'いちにち'}],
+   guards:[],warnings:[]
+ })
  date.edit(date.ranges[0],'よんがつ')
  assert.equal(date.items.length,1)
  assert.equal(date.remaining,1)
@@ -173,15 +200,12 @@ test('Omit 後の部分編集・複数範囲数字の分割・大きな文書で
  assert.equal(rest.before,'いちにち')
  assert.equal(rest.left,'四月')
  assert.equal(rest.right,'')
- assert.equal(target(rest),JSON.stringify(['baseline',0,2,4,[1,2,'一日','?'],undefined]))
- const saved=await saveReview(date,'v0.4.0')
- const restored=await readReview(saved,'v0.4.0').restore(dateAnalysis)
- restored.choose(restored.items[0],'custom:ついたち')
- assert.equal(restored.output(),'<ruby class="furigana-auto">四月<rt>よんがつ</rt></ruby><ruby class="furigana-auto">一日<rt>ついたち</rt></ruby>')
+ date.choose(rest,'custom:ついたち')
+ assert.equal(date.output(),'<ruby class="furigana-auto">四月<rt>よんがつ</rt></ruby><ruby class="furigana-auto">一日<rt>ついたち</rt></ruby>')
  // 残りに漢字がない数字表現は、漢字側の手動編集で完了する。
  const count=new Session(parseSource('12人'),{
-  spans:[{line:0,start:0,end:2,word:'12',reading:'-'},{line:0,start:2,end:3,word:'人',reading:'にん'}],
-  guards:[[1,2]],warnings:[]
+   spans:[{line:0,start:0,end:2,word:'12',reading:'-'},{line:0,start:2,end:3,word:'人',reading:'にん'}],
+   guards:[],warnings:[]
  })
  count.edit(count.ranges[1],'じん')
  assert.equal(count.remaining,0)
@@ -190,8 +214,8 @@ test('Omit 後の部分編集・複数範囲数字の分割・大きな文書で
  const largeRaw='<p>'+'駅'.repeat(200)+'</p><div hidden>'+'x'.repeat(3000000)+'</div>'
  const largeDoc=parseSource(largeRaw)
  const large=new Session(largeDoc,{
-  spans:Array.from({length:200},(_,i)=>({line:0,start:i,end:i+1,word:'駅',reading:'えき'})),
-  guards:[[1,200]],warnings:[]
+   spans:Array.from({length:200},(_,i)=>({line:0,start:i,end:i+1,word:'駅',reading:'えき'})),
+   guards:[[1,200]],warnings:[]
  })
  const started=Date.now()
  for(let i=0;i<200;i++)large.edit({line:0,start:i,end:i+1,word:'駅'},'うまや')
@@ -199,28 +223,39 @@ test('Omit 後の部分編集・複数範囲数字の分割・大きな文書で
  assert.equal(large.output().match(/うまや/g).length,200)
 })
 
-test('AI 省略への use を拒否し、歴史的仮名の手動編集と NFD 送り仮名を受け入れる',()=>{
+test('AI 省略への use 拒否、ending スキップ、正規化後の use、歴史的仮名と NFD 送り仮名を検証する',()=>{
  const omit=new Session(parseSource('駅'),{
-  spans:[{line:0,start:0,end:1,word:'駅',reading:'えき'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:1,word:'駅',reading:'えき'}],guards:[],warnings:[]
  })
  omit.proposals(omit.snapshot().job,[[1,1,'駅','?']])
  assert.throws(()=>omit.choose(omit.items[0],'use'),e=>e.reason==='invalid')
  assert.equal(omit.items[0].action,'pending')
- const classic=new Session(parseSource('思ふ'),{
-  spans:[{line:0,start:0,end:2,word:'思ふ',reading:'おもふ'}],guards:[[1,1]],warnings:[]
+
+ // review() で正規化されたカタカナ・余白付き提案を choose(..., 'use') でそのまま適用できる。
+ const norm=new Session(parseSource('仕事'),{
+   spans:[{line:0,start:0,end:2,word:'仕事',reading:'しごと'}],guards:[],warnings:[]
  })
- assert.doesNotThrow(()=>classic.edit(classic.ranges[0],'おもう'))
- assert.equal(classic.output(),'<ruby class="furigana-auto">思ふ<rt>おもう</rt></ruby>')
- // 範囲内の NFD 送り仮名でも proposals の suffix 検証と choose の tail 検証が機能する。
+ assert.deepEqual(norm.proposals(norm.snapshot().job,[[1,1,' 仕事 ',' オシゴト ']]),{appliedCount:1,skipped:[]})
+ norm.choose(norm.items[0],'use')
+ assert.equal(norm.output(),'<ruby class="furigana-auto">仕事<rt>おしごと</rt></ruby>')
+
+ const classic=new Session(parseSource('<ruby>前<rt>まえ</rt></ruby>思ふ'),{
+   spans:[{line:1,start:0,end:2,word:'思ふ',reading:'おもふ'}],guards:[],warnings:[]
+ })
+ classic.choose(classic.items[0],'custom:おもう')
+ assert.equal(classic.output(),'<ruby>前<rt>まえ</rt></ruby><ruby class="furigana-auto">思ふ<rt>おもう</rt></ruby>')
+
+ // proposals() の語尾不一致は例外ではなく skipped で返し、choose() の custom: は引き続き ending を投げる。
  const nfdSuffix=new Session(parseSource('食へ\u3099る'),{
-  spans:[{line:0,start:0,end:4,word:'食へ\u3099る',reading:'くべる'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:4,word:'食へ\u3099る',reading:'くべる'}],guards:[],warnings:[]
  })
- assert.throws(()=>nfdSuffix.proposals(nfdSuffix.snapshot().job,[[1,1,'食へ\u3099る','たべ']]),e=>e.reason==='ending')
- nfdSuffix.proposals(nfdSuffix.snapshot().job,[[1,1,'食へ\u3099る','たべる']])
+ assert.deepEqual(nfdSuffix.proposals(nfdSuffix.snapshot().job,[[1,1,'食へ\u3099る','たべ']]),{appliedCount:0,skipped:[{row:1,reason:'ending'}]})
+ assert.deepEqual(nfdSuffix.proposals(nfdSuffix.snapshot().job,[[1,1,'食へ\u3099る','たべる']]),{appliedCount:1,skipped:[]})
  nfdSuffix.choose(nfdSuffix.items[0],'use')
  assert.equal(nfdSuffix.output(),'<ruby class="furigana-auto">食<rt>た</rt></ruby>へ\u3099る')
+
  const nfd=new Session(parseSource('食へ\u3099る'),{
-  spans:[{line:0,start:0,end:1,word:'食',reading:'しょく'}],guards:[],warnings:[]
+   spans:[{line:0,start:0,end:1,word:'食',reading:'しょく'}],guards:[],warnings:[]
  })
  nfd.proposals(nfd.snapshot().job,[[1,1,'食へ\u3099る','たべる']])
  nfd.items[0].tail='へ\u3099る'
@@ -229,7 +264,7 @@ test('AI 省略への use を拒否し、歴史的仮名の手動編集と NFD �
  assert.equal(nfd.output(),'<ruby class="furigana-auto">食<rt>た</rt></ruby>へ\u3099る')
 })
 
-test('NFD 仮名・IVS・〆・全角複数桁数字を解析から AI 提案・手動確定・出力往復まで一貫して扱う',()=>{
+test('NFD 仮名・IVS・〆・全角複数桁数字を決定論的 guards と出力往復まで一貫して扱う',()=>{
  const raw='<p>食へ\u3099ると葛\u{E0100}飾と〆切と１２人</p>'
  const doc=parseSource(raw,'html')
  const base={tokenize:s=>{
@@ -248,33 +283,45 @@ test('NFD 仮名・IVS・〆・全角複数桁数字を解析から AI 提案・
      {surface_form:'人',reading:'ニン',pronunciation:'ニン'}
    ]
  }}
- const analysis=analyzeText(doc.text,doc.locked,{base,comparison:{tokenize:()=>[]}})
+ const analysis=analyzeText(doc.text,doc.locked,{base})
+ assert.deepEqual(analysis.guards,[[1,3]])
  const s=new Session(doc,analysis)
  // analyzeText が全角数字「１２」をまとめ、review/Session が助数詞「１２人」を生成する。
  assert(s.items.some(i=>i.row[2]==='１２人'&&i.reasons.includes('number')))
- assert.throws(()=>s.proposals(s.snapshot().job,[[1,1,'食へ\u3099る','しょくべる']]))
+ assert.deepEqual(s.proposals(s.snapshot().job,[[1,1,'食へ\u3099る','しょくべる']]),{appliedCount:0,skipped:[]})
  s.proposals(s.snapshot().job,[
    [1,1,'食へ\u3099る','たべる'],
    [2,2,'葛\u{E0100}飾','かつしか'],
-   [3,3,'〆切','しめぎり']
+   [3,3,'〆切','しめぎり'],
+   [4,5,'１２人','じゅうににん']
  ])
+ // 保護された「食」「葛飾」「〆切」は一括採用から外れ、非保護の「１２人」だけ batchable になる。
  assert.equal(s.items[0].merged,false)
- assert.equal(s.batchable.length,3)
+ assert.deepEqual(s.batchable.map(i=>i.row[2]),['１２人'])
  assert.throws(()=>s.choose(s.items[0],'custom:たべ'),e=>e.reason==='ending')
  s.batch()
- const num=s.items.find(i=>i.action==='pending')
- assert.equal(num.row[2],'１２人')
- s.choose(num,'custom:じゅうににん')
+ assert.equal(s.remaining,3)
+ for(const item of s.items.filter(i=>i.action==='pending'))s.choose(item,'use')
  const out=s.output()
  assert(out.includes('<ruby class="furigana-auto">食<rt>た</rt></ruby>へ\u3099る'))
  assert(out.includes('<ruby class="furigana-auto">葛\u{E0100}飾<rt>かつしか</rt></ruby>'))
  assert(out.includes('<ruby class="furigana-auto">〆切<rt>しめぎり</rt></ruby>'))
  assert(out.includes('<ruby class="furigana-auto">１２人<rt>じゅうににん</rt></ruby>'))
  assert.equal(removeGenerated(parseSource(out,'html')),raw)
+
+ // 明示的に guards を空にした場合は三語とも batchable になり一括適用できる。
+ const unguarded=new Session(doc,{...analysis,guards:[]})
+ unguarded.proposals(unguarded.snapshot().job,[
+   [1,1,'食へ\u3099る','たべる'],
+   [2,2,'葛\u{E0100}飾','かつしか'],
+   [3,3,'〆切','しめぎり']
+ ])
+ assert.equal(unguarded.batchable.length,3)
+ unguarded.batch()
+ assert.equal(unguarded.remaining,1)
 })
 
-test('送り仮名付き単一案の一括出力・Omit 往復と生成ルビ保護・複数範囲数字の左側分割・歴史的仮名の custom 確定を守る',async()=>{
- // 未保護の送り仮名付き単一案は batch() で適用でき、保護語なら batchable から外れる。
+test('送り仮名付き単一案の一括出力・生成ルビ保護・複数範囲数字の左側と両側の分割を守る',()=>{
  const openVerb=new Session(parseSource('行った'),{
    spans:[{line:0,start:0,end:2,word:'行っ',reading:'おこなっ'}],guards:[],warnings:[]
  })
@@ -289,15 +336,9 @@ test('送り仮名付き単一案の一括出力・Omit 往復と生成ルビ保
  guardedVerb.proposals(guardedVerb.snapshot().job,[[1,1,'行った','いった']])
  assert.equal(guardedVerb.items[0].merged,false)
  assert.equal(guardedVerb.batchable.length,0)
- // 非生成範囲の Omit→部分編集は recovery 往復でき、生成ルビは Omit 後も部分編集を拒む。
- const omitAnalysis={spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'}],guards:[],warnings:[]}
- const omitted=new Session(parseSource('日本橋'),omitAnalysis)
- omitted.choose(omitted.items[0],'omit')
- omitted.edit({line:0,start:0,end:2,word:'日本'},'にほん')
- const restoredOmit=await readReview(await saveReview(omitted,'v0.4.0'),'v0.4.0').restore(omitAnalysis)
- assert.equal(restoredOmit.output(),'<ruby class="furigana-auto">日本<rt>にほん</rt></ruby>橋')
+ // 生成ルビは Omit 後も部分編集を拒み、元の範囲全体での再編集だけを受け入れる。
  const ownedDoc=parseSource('<ruby class="furigana-auto">日本橋<rt>にほんばし</rt></ruby>')
- const ownedSession=new Session(ownedDoc,{spans:[],guards:[],warnings:[]},'edit')
+ const ownedSession=new Session(ownedDoc,{spans:[],guards:[],warnings:[]})
  ownedSession.edit(ownedSession.ranges[0],null)
  assert.throws(()=>ownedSession.edit({line:0,start:0,end:2,word:'日本'},'にほん'))
  ownedSession.edit({line:0,start:0,end:3,word:'日本橋'},'にっぽんばし')
@@ -305,7 +346,7 @@ test('送り仮名付き単一案の一括出力・Omit 往復と生成ルビ保
  // 右側や中央を部分編集すると左側の未決部分も残る。
  const dateRight=new Session(parseSource('四月一日'),{
    spans:[{line:0,start:0,end:2,word:'四月',reading:'しがつ'},{line:0,start:2,end:4,word:'一日',reading:'いちにち'}],
-   guards:[[1,2]],warnings:[]
+   guards:[],warnings:[]
  })
  dateRight.edit(dateRight.ranges[1],'ついたち')
  assert.deepEqual(dateRight.items.map(i=>[i.row[2],i.start,i.end,i.action]),[['四月',0,2,'pending']])
@@ -315,29 +356,8 @@ test('送り仮名付き単一案の一括出力・Omit 往復と生成ルビ保
      {line:0,start:2,end:4,word:'二月',reading:'にがつ'},
      {line:0,start:4,end:6,word:'三日',reading:'みっか'}
    ],
-   guards:[[1,3]],warnings:[]
+   guards:[],warnings:[]
  })
  threePart.edit(threePart.ranges[1],'ふたつき')
  assert.deepEqual(threePart.items.map(i=>[i.row[2],i.start,i.end,i.action]),[['一年',0,2,'pending'],['三日',4,6,'pending']])
- // tail を持たない基準項目では custom: でも歴史的仮名遣いを確定できる。
- const classic=new Session(parseSource('思ふ'),{
-   spans:[{line:0,start:0,end:2,word:'思ふ',reading:'おもふ'}],guards:[],warnings:[]
- })
- classic.choose(classic.items[0],'custom:おもう')
- assert.equal(classic.output(),'<ruby class="furigana-auto">思ふ<rt>おもう</rt></ruby>')
-})
-
-test('Omit 後に部分編集した子範囲への AI 提案には元の地名候補を付けない',()=>{
- const s=new Session(parseSource('日本橋'),{
-   spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'}],
-   guards:[[1,1]],warnings:[],places:[{index:0,readings:['にほんばし','にっぽんばし']}]
- })
- s.choose(s.items[0],'omit')
- s.edit({line:0,start:0,end:2,word:'日本'},'にほん')
- s.proposals(s.snapshot().job,[[1,1,'日本','にっぽん']])
- const item=s.items[0]
- assert.equal(item.merged,false)
- assert.deepEqual(item.candidates,[])
- assert(item.reasons.includes('place'))
- assert.equal(s.batchable.length,0)
 })

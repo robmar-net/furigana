@@ -10,12 +10,10 @@
 
 ```sh
 npm ci
-npm run setup
 npm run build
 ```
 
-- `npm run setup` は [src/assets.js](../src/assets.js) の定義に従って照合用辞書（UniDic）を取得し、SHA-256 と内容を検証して `workspace/` に保存します。
-- `npm run build` は IPADIC と UniDic の両方を内蔵した単一 HTML `out/furigana.html`（約 89 MB）と `out/SHA256SUMS` を生成します。出力先を変える場合は `npm run build -- --out <dir>` を使います。
+- `npm run build` は [src/local/assets.js](../src/local/assets.js) で `@patdx/kuromoji` 同梱の MeCab-IPADIC 12 ファイルを SHA-256 検証し、本番依存 4 パッケージ（`@patdx/kuromoji`・`fflate`・`parse5`・`entities`、WebAssembly 不使用）と `connect-src 'none'` CSP を備えた単一 HTML `out/furigana.html`（約 24 MB、上限 26 MiB）と `out/SHA256SUMS` を生成します。出力先を変える場合は `npm run build -- --out <dir>` を使います。
 - 確認後、エディターの実行に必要なのは `out/furigana.html` 一つです。配布前に `out/` で `shasum -a 256 -c SHA256SUMS`（Linux では `sha256sum -c SHA256SUMS`）を実行し、同梱の権利表記とオフライン動作を確認してください。
 - `out/` や `workspace/` の生成物・辞書ファイルは Git に登録しません。
 
@@ -32,11 +30,11 @@ npm run test:browser
 npm run test:clean
 ```
 
-- `npm audit --omit=dev --audit-level=high`: 本番依存パッケージの脆弱性を確認します。
+- `npm audit --omit=dev --audit-level=high`: 本番依存 4 パッケージの脆弱性を確認します。
 - `npm test`: Node.js の単体・結合テスト（`test/*.test.js`）を実行します。
-- `npm run test:corpus`: 読みの比較コーパスと回帰確認を実行します。
+- `npm run test:corpus`: IPADIC の読みコーパスと回帰確認を実行します。
 - `npm run test:browser`: 複数のブラウザーテストが `out/furigana.html` を直接読み込むため、**必ず先に `npm run build` を実行してから** `npm run test:browser` を実行してください。Chrome を用意し、WebKit は `npx playwright install webkit` で導入します。必要に応じて `CHROMIUM_EXECUTABLE`、`WEBKIT_EXECUTABLE` で互換性のある実行ファイルを指定できます。
-- `npm run test:clean`: 追跡対象ファイルだけを使って別ディレクトリで `npm ci`、`npm run setup`、`npm run build` と検証を再現します（辞書取得のためのネットワーク接続とブラウザーが必要です）。
+- `npm run test:clean`: 追跡対象ファイルだけを使って別ディレクトリで `npm ci`、`npm run build` と検証（ローカルファイルの 0 通信・0 ストレージ確認を含む）を再現します（`npm ci` とブラウザーが必要です）。
 
 ## 自動リリースと GitHub Pages 公開（`vX.Y.Z` タグ）
 
@@ -49,13 +47,13 @@ git push origin vX.Y.Z
 ```
 
 3. [Publish editor to Pages](https://github.com/robmar-net/furigana/actions/workflows/pages.yml)（[`.github/workflows/pages.yml`](../.github/workflows/pages.yml)）の 4 ジョブ構成が自動で実行されます。**Settings → Pages** の公開元は **GitHub Actions** のまま維持し、**Settings → Environments → `github-pages` → Deployment branches and tags** で `main` と `v*.*.*` タグの両方を許可してください。
-   - **`build`**（`contents: read`）: タグ形式（`vX.Y.Z`）、`package.json`・`package-lock.json` の版番号一致、対象コミットが `main` の履歴上にあること、同名リリースが未作成であることを確認します。続いて `npm audit --omit=dev --audit-level=high`、`npm run setup`、`npm test`、`npm run test:corpus` を実行し、2 回ビルドした `furigana.html` と `SHA256SUMS` のバイト一致・ハッシュ・埋め込み版番号を検証します。
+   - **`build`**（`contents: read`）: タグ形式（`vX.Y.Z`）、`package.json`・`package-lock.json` の版番号一致、対象コミットが `main` の履歴上にあること、同名リリースが未作成であることを確認します。続いて `npm audit --omit=dev --audit-level=high`、`npm test`、`npm run test:corpus` を実行し、2 回ビルドした `furigana.html` と `SHA256SUMS` のバイト一致・ハッシュ・埋め込み版番号を検証します。
    - **`release`**（`contents: write`）: リポジトリのチェックアウトや npm を実行しない分離環境で、検証済み成果物だけを再度照合し、`furigana.html` と `SHA256SUMS` を同時に添付した GitHub Release を作成します。**GitHub Immutable Releases** と互換性があり、リリース作成に失敗した場合は `deploy` へ進みません。
    - **`deploy`**（`pages: write`・`id-token: write`、`github-pages` 環境）: `index.html` のみを GitHub Pages へ公開し、公開後の応答を `curl -fsSL --compressed` で取得して SHA-256 を照合します。`release` が成功して不変の GitHub Release が作成された後に `deploy` が失敗した場合は、**Re-run all jobs**（既存リリースの検出で失敗します）ではなく **Re-run failed jobs** を使うか、`main` で同じタグを指定して `workflow_dispatch` を実行してください。公開後検証が失敗した場合は、すでにサイトが更新されている可能性があるため直ちに原因を調査してください。
-4. 完了後、新しいタブで [GitHub Pages](https://robmar-net.github.io/furigana/) を開いて版番号を確認し、空のフォルダーで次のコマンド（`tag` を公開版に差し替え）を実行して完全一致を確かめます。パソコンとスマートフォンで例文、原稿貼り付け、「公開 URL」、結果コピーも確認します。
+4. 完了後、新しいタブで [GitHub Pages](https://robmar-net.github.io/furigana/) を開いて版番号を確認し、空のフォルダーで次のコマンド（`tag` を公開版に差し替え）を実行して完全一致を確かめます。パソコンとスマートフォンで例文、原稿貼り付け、結果欄の直接編集、結果コピーも確認します。
 
 ```sh
-tag=v0.3.1
+tag=v0.4.0
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

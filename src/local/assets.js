@@ -1,9 +1,5 @@
 import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
-import {join} from 'node:path'
-import {unzipSync} from 'fflate'
-import {dictionary} from '../assets.js'
-import {cache} from '../setup.js'
 
 // 配布物に含めるバイナリは固定したものだけを読み込む。
 const checksums={
@@ -18,12 +14,10 @@ const checksums={
   "unk_compat.dat.gz": "50f60aa29bc2e86c2903ab8c825bb6fa604d2b294d96941c1d3924259791899d",
   "unk_invoke.dat.gz": "6b210889548457c3006913afd12c8b525562255f2709e404604be9614a25e94c",
   "unk_map.dat.gz": "6df12460e5477230bb6fd9641def918b699fc0a8868016b6c9f794488630509b",
-  "unk_pos.dat.gz": "5b183a29f281acc7e0542beca47b83f7985047c0a2d27e78a66f32276be5ad11",
-  "wasm": "69ab7aa76843b94fa8581da41691ff553198ccf988e9981ec7e0bad24f8a59a7"
+  "unk_pos.dat.gz": "5b183a29f281acc7e0542beca47b83f7985047c0a2d27e78a66f32276be5ad11"
 }
 export function verifyAsset(name,bytes){
- const expected=name==='zip'?dictionary.sha:checksums[name]
- if(!Object.hasOwn(checksums,name)&&name!=='zip'||createHash('sha256').update(bytes).digest('hex')!==expected)
+ if(!Object.hasOwn(checksums,name)||createHash('sha256').update(bytes).digest('hex')!==checksums[name])
    throw Error('asset mismatch: '+name)
  return bytes
 }
@@ -31,32 +25,21 @@ export function verifyAsset(name,bytes){
 export async function loadAssets(read=readFile){
  const ipadic={}
  for(const name of Object.keys(checksums)){
-   if(name!=='wasm')ipadic[name]=verifyAsset(name,await read('node_modules/@patdx/kuromoji/dict/'+name))
+   ipadic[name]=verifyAsset(name,await read('node_modules/@patdx/kuromoji/dict/'+name))
  }
- const wasm=verifyAsset('wasm',await read('node_modules/lindera-wasm/lindera_wasm_bg.wasm'))
- const zip=verifyAsset('zip',await read(join(cache,dictionary.name)))
- const names=new Set(Object.keys(dictionary.members))
- const entries=unzipSync(zip,{filter({name,originalSize}){
-   if(!names.delete(name)||dictionary.members[name]!==originalSize)throw Error('archive')
-   return name.endsWith('/NOTICE.txt')
- }})
- if(names.size)throw Error('incomplete')
- const unidic=new TextDecoder().decode(entries['lindera-unidic/NOTICE.txt'])
- if(!unidic.includes('UniDic Consortium'))throw Error('notice')
  const version=async pkg=>{
    const raw=JSON.parse((await read('node_modules/'+pkg+'/package.json')).toString('utf8'))?.version
    if(typeof raw!=='string'||!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw))throw Error('invalid version: '+pkg)
    return raw
  }
  const v={}
- for(const pkg of ['@patdx/kuromoji','fflate','lindera-wasm','parse5','entities'])v[pkg]=await version(pkg)
+ for(const pkg of ['@patdx/kuromoji','fflate','parse5','entities'])v[pkg]=await version(pkg)
  const licenses=[
    ['Furigana • robmar / Robert Maron','LICENSE'],
    ['@patdx/kuromoji '+v['@patdx/kuromoji']+' • Takuya Asano and contributors • bundled and adapted for inline loading','node_modules/@patdx/kuromoji/LICENSE-2.0.txt'],
    ['doublearray 0.0.2 (vendored in @patdx/kuromoji) • Takuya Asano','docs/notices/doublearray-license.txt'],
    ['MeCab-IPADIC 2.7.0-20070801 via @patdx/kuromoji '+v['@patdx/kuromoji']+' • NAIST','docs/notices/ipadic-notice.txt'],
    ['fflate '+v.fflate,'node_modules/fflate/LICENSE'],
-   ['lindera-wasm '+v['lindera-wasm'],'node_modules/lindera-wasm/LICENSE'],
    ['parse5 '+v.parse5,'node_modules/parse5/LICENSE'],
    ['entities '+v.entities,'node_modules/entities/LICENSE']
  ]
@@ -66,6 +49,5 @@ export async function loadAssets(read=readFile){
    if(text.trim().length<100)throw Error('missing license: '+label)
    parts.push(label+'\n'+text)
  }
- parts.push('UniDic 2.1.2 • Lindera '+v['lindera-wasm']+'\n'+unidic)
- return {payload:{ipadic,wasm,zip},notices:parts.join('\n\n')}
+ return {payload:{ipadic},notices:parts.join('\n\n')}
 }

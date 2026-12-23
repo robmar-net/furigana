@@ -4,21 +4,21 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 [日本語](README.md) · [MIT license](LICENSE)
 
-**[Open online](https://robmar-net.github.io/furigana/)** · **[Download furigana.html](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (about 89 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
+**[Open online](https://robmar-net.github.io/furigana/)** · **[Download furigana.html](https://github.com/robmar-net/furigana/releases/latest/download/furigana.html)** (about 24 MB) · [SHA256SUMS](https://github.com/robmar-net/furigana/releases/latest/download/SHA256SUMS)
 
 [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/latest)
 
-**For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. The online version can change between visits without notice. Only the downloaded file can be opened offline.
+**For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. Once downloaded, `furigana.html` makes zero network requests and runs completely offline. The online version can change between visits without notice.
 
-**Choose English → Try a sample → Add furigana.** Both dictionaries are built in. You can try the editor without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)
+**Choose English → Try a sample → Add furigana.** The MeCab-IPADIC dictionary is built in (0 MB WebAssembly, 4 production npm packages) in a single-screen, modal-free editor. You can try it without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)
 
 1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
-2. Select **Add furigana**. For a word or place with several readings, choose a suggested reading or enter your own for that occurrence. Resolve the review queue. You can optionally ask AI using one TXT file.
-3. Choose **View result → Copy HTML**. Paste back into the same editing tab, check the preview and save. Keep the original until you reopen the post and check the markup.
+2. Select **Add furigana**. Click any word in the preview on the same screen to change or omit its reading in hiragana. Resolve flagged items or optionally copy the prompt from the clipboard to ask your preferred AI chat about context-dependent readings and proper nouns (a TXT download is also available for long posts).
+3. The result area below is directly editable and can be exported at any time with **Copy result**. Paste back into the same editing tab, check the preview and save. Keep the original until you reopen the post and check the markup.
 
-Return later with the current source and choose **Edit existing** or **Remove generated**. Only recognized `furigana-auto` readings belong to the tool. A missing class protects the annotation. A public URL is for selecting a single passage.
+To strip generated annotations later, paste the current source and choose **Remove generated**. Only recognized `furigana-auto` readings belong to the tool; manual ruby and annotations without that class stay intact.
 
-**Taking a break?** On the review screen choose **Save review file**. Reopen `furigana-private-review.json` with **Open review file** in the same editor version. It contains the full, unencrypted source. Keep it private. Only the optional request TXT is intended for a chat.
+**Taking a break?** Copy your current result and save it as a draft in Hatena Blog. The editor keeps no browser storage or local session files; when you return, paste that draft back into the editor to continue.
 
 [Author guide and recovery](docs/runbook-en.md) · [Credits and versions](docs/credits.md)
 
@@ -28,11 +28,10 @@ This checkout contains original source. Maintainers use Node.js 22.13+ on 22.x o
 
 ```sh
 npm ci
-npm run setup
 npm run build
 ```
 
-Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB. Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git. The build also writes `out/SHA256SUMS` for verification. See the [maintainer guide](docs/maintainer-en.md) for tests, automated releases and GitHub Pages rollbacks.
+Open `out/furigana.html` or copy it to a new directory. The file is about 24 MB (embedded MeCab-IPADIC, 0 MB WebAssembly, 4 production npm packages). Check the embedded notices and applicable redistribution terms before sharing it. Keep generated files and dictionaries out of Git. The build also writes `out/SHA256SUMS` for verification. See the [maintainer guide](docs/maintainer-en.md) for tests, automated releases and GitHub Pages rollbacks.
 
 ## Hosted edition · `legacy`
 
@@ -40,7 +39,7 @@ Open `out/furigana.html` or copy it to a new directory. The file is about 89 MB.
 
 ## Thanks and reuse
 
-We could compare Japanese readings in context thanks to the people who created [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and maintain [@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji), MeCab-IPADIC, [Lindera](https://github.com/lindera/lindera) and [UniDic](https://clrd.ninjal.ac.jp/unidic/). We are grateful for the care and years of work behind these tools and dictionaries.
+We could annotate Japanese text in the browser thanks to the people who created [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and maintain [@patdx/kuromoji](https://www.npmjs.com/package/@patdx/kuromoji) and MeCab-IPADIC. We are grateful for the care and years of work behind these tools and dictionary.
 
 Their work encouraged us to write a small tool of our own. If any part is useful to you, please copy it and adapt it to your site. Keep the copyright and [MIT license](LICENSE) notices with any copies you share.
 

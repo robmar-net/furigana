@@ -9,6 +9,8 @@ import {request,acceptReply} from '../src/local/exchange.js'
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const digest=hash(readFileSync(new URL('./fixtures/reading-holdout.js',import.meta.url)))
 assert.equal(digest,'8a321c21807e43a761ed616e72a67147d73795db0b1f7a19df74b885a0624374')
+const commonDigest=hash(readFileSync(new URL('./fixtures/common-holdout.js',import.meta.url)))
+assert.equal(commonDigest,'48f20806e8050e1c27daa9f61e8125aa2c0a7a96c2afeac09d8f9130e577536e')
 export const newMisses=(before,after)=>after.missed.filter(id=>!before.missed.includes(id))
 
 // 送り仮名を補い、未注釈や境界をまたぐ読みを正解としない。
@@ -48,7 +50,7 @@ export function score(id,labels,{job,ranges,items}){
    r.correct++
    if(!item)continue
    r.correctPending.push(key)
-   if(item.reasons.some(reason=>reason!=='unconfirmed')||['place','context','number'].includes(kind))r.legitimate++
+   if(['place','context','number'].includes(kind))r.legitimate++
    else if(kind==='sound'&&item.start===start&&item.end===end)r.sound++
    else r.other++
  }
@@ -67,7 +69,7 @@ export async function measure(analyze,empty,sample=cases){
    }
    assert(!Object.hasOwn(byCase,id))
    byCase[id]=score(id,labels,session)
-   for(const item of session.items)session.choose(item,item.source==='warning'?'ack':'keep')
+   session.acceptRemaining()
    outputs.push(session.output())
  }
  const rows=Object.values(byCase)

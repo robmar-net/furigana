@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtemp,readdir,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {parseSource,removeGenerated,formatRuby} from '../src/local/source.js'
-import {sourceFile} from '../src/local/import.js'
+import {parseSource,removeGenerated,formatRuby,sourceFile} from '../src/local/source.js'
 import {hiragana,han,kana} from '../src/offsets.js'
 import {analyzeText} from '../src/analysis-core.js'
 import {review} from '../src/review.js'
@@ -72,12 +71,11 @@ test('IVS・全角複数桁数字・〆・ヶ・サロゲート境界を正し�
  assert.equal(formatRuby('〆切','しめきり').html,'<ruby class="furigana-auto">〆切<rt>しめきり</rt></ruby>')
  assert.equal(formatRuby('葛\u{E0100}飾','かつしか').html,'<ruby class="furigana-auto">葛\u{E0100}飾<rt>かつしか</rt></ruby>')
  const base={tokenize:()=>[{surface_form:'１',reading:'イチ',pronunciation:'イチ'},{surface_form:'２',reading:'ニ',pronunciation:'ニ'},{surface_form:'人',reading:'ニン',pronunciation:'ニン'}]}
- const comparison={tokenize:()=>[]}
- const analyzed=analyzeText(['１２人'],[],{base,comparison})
+ const analyzed=analyzeText(['１２人'],[],{base})
  assert(analyzed.spans.some(s=>s.word.includes('１')))
  // サロゲートペアが UTF-16 の 28 文字境界をまたぐ保護行の末尾でも不正な単独サロゲートを出さない。
  const prefix='あ'.repeat(10)+'𠮷'+'あ'.repeat(27)
- const items=review({text:[prefix,'駅'],locked:[0],spans:[{line:1,start:0,end:1,word:'駅',reading:'?'}],guards:[],warnings:[]},[])
+ const {items}=review({text:[prefix,'駅'],locked:[0],spans:[{line:1,start:0,end:1,word:'駅',reading:'?'}],guards:[],warnings:[]},[])
  assert.equal(items.length,1)
  assert.equal(items[0].left,'𠮷'+'あ'.repeat(27))
  assert(!/[\uD800-\uDFFF]/.test(items[0].left.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,'')))
@@ -107,7 +105,7 @@ test('Session がマージ却下時の元リスク復元・Omit 後編集・AI �
   spans:[{line:0,start:0,end:3,word:'日本橋',reading:'にほんばし'}],
   guards:[],warnings:[]
  })
- s2.choose(s2.items[0],'omit')
+ s2.edit(s2.ranges[0],null)
  assert.doesNotThrow(()=>s2.edit({line:0,start:0,end:2,word:'日本'},'にほん'))
  // AI 提案の読みが '?' のとき use を受け付けない。
  const s3=new Session(parseSource('駅','html'),{
@@ -125,8 +123,9 @@ test('Session がマージ却下時の元リスク復元・Omit 後編集・AI �
 })
 
 test('pack が危険な閉じタグや外部 URL を拒み、writeEditor が previous ファイルを作らない',async()=>{
- const fields={VERSION:'v0.3.1',APP:'abc',NOTICES:'copyright',ENGINE:'x',STYLE:'css',TOGGLE:'y',ASSETS:'{}'}
- const template='<!doctype html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><style>/*STYLE*/</style></head><body><!-- /*VERSION*/ --><script>/*APP*/</script><script>/*ENGINE*/</script><script>/*ASSETS*/</script><script>/*TOGGLE*/</script><script>/*NOTICES*/</script></body>'
+ const fields={VERSION:'v0.4.0',APP:'abc',NOTICES:'copyright',ENGINE:'x',STYLE:'css',TOGGLE:'y',ASSETS:'{}'}
+ const csp="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+ const template='<!doctype html><head><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>/*STYLE*/</style></head><body><small id="version">/*VERSION*/</small><script>/*APP*/</script><script>/*ENGINE*/</script><script>/*ASSETS*/</script><script>/*TOGGLE*/</script><script>/*NOTICES*/</script></body>'
  assert.throws(()=>pack(template,{...fields,STYLE:'</style><p>x</p>'}))
  assert.throws(()=>pack(template,{...fields,STYLE:'</style><script>alert(1)</script>'}))
  assert.throws(()=>pack(template,{...fields,NOTICES:'<!-- <script>'}))

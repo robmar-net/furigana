@@ -337,14 +337,22 @@ function ownedRuby(node){
 }
 
 const textToken=/&(?:#(?:x[\da-f]+|\d+)|[a-z][\da-z]*);|[^&\r\n<>\0]+|[&<>\0]/gi
+const utf8=new TextEncoder()
+
+export async function sourceFile(file,max=4000000){
+ if(!file||file.size>max)throw Error('size')
+ const bytes=await file.arrayBuffer()
+ if(bytes.byteLength>max)throw Error('size')
+ return new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+}
 
 // 文字参照の展開や改行の正規化が起きても、元の文字列を再直列化しない。
 export function parseSource(raw,mode='html'){
- ensure(typeof raw==='string'&&['html','notation','passage'].includes(mode))
- if(new TextEncoder().encode(raw).length>4000000)throw Error('size')
+ ensure(typeof raw==='string'&&['html','notation'].includes(mode))
+ if(raw.length>4000000||utf8.encode(raw).length>4000000)throw Error('size')
  const lines=[],locked=[],protectedRanges=[],omissions=[]
  let skipped=0
- const view=mode==='notation'?notationView(raw,protectedRanges):mode==='html'?hatenaView(raw,protectedRanges):raw
+ const view=mode==='notation'?notationView(raw,protectedRanges):hatenaView(raw,protectedRanges)
  protectedRanges.sort((a,b)=>a[0]-b[0]||b[1]-a[1]||(b[2]||0)-(a[2]||0))
  let kept=0
  for(const r of protectedRanges){

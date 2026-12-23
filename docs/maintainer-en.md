@@ -10,12 +10,10 @@ Use Node.js (`22.13+` in the 22 series or `24+`) and npm in a fresh checkout. No
 
 ```sh
 npm ci
-npm run setup
 npm run build
 ```
 
-- `npm run setup` downloads the comparison dictionary (UniDic) defined in [src/assets.js](../src/assets.js), verifies its SHA-256 digest and members, and caches it under `workspace/`.
-- `npm run build` bundles the single-file editor `out/furigana.html` (about 89 MB, with both IPADIC and UniDic built in) and writes `out/SHA256SUMS`. Pass `npm run build -- --out <dir>` to write to another directory.
+- `npm run build` verifies the 12 embedded MeCab-IPADIC files from `@patdx/kuromoji` by SHA-256 in [src/local/assets.js](../src/local/assets.js) and bundles the single-file editor `out/furigana.html` (about 24 MB, ≤ 26 MiB budget, 0 MB WebAssembly, 4 production npm packages: `@patdx/kuromoji`, `fflate`, `parse5`, `entities`, with `connect-src 'none'` CSP) plus `out/SHA256SUMS`. Pass `npm run build -- --out <dir>` to write to another directory.
 - After verification, `out/furigana.html` is the only file needed to run the editor. Before distributing it, run `shasum -a 256 -c SHA256SUMS` (or `sha256sum -c SHA256SUMS` on Linux) inside `out/` and verify the embedded notices and offline behavior.
 - Keep `out/` and `workspace/` generated files and dictionary archives out of Git.
 
@@ -32,11 +30,11 @@ npm run test:browser
 npm run test:clean
 ```
 
-- `npm audit --omit=dev --audit-level=high`: audits production dependencies for high-severity advisories.
+- `npm audit --omit=dev --audit-level=high`: audits the 4 production npm dependencies for high-severity advisories.
 - `npm test`: runs the Node.js unit and integration tests (`test/*.test.js`).
-- `npm run test:corpus`: runs the reading comparison corpus and regression suite.
+- `npm run test:corpus`: runs the IPADIC reading corpus and regression checks.
 - `npm run test:browser`: **always run `npm run build` before `npm run test:browser`**, because several browser suites open `out/furigana.html` directly and fail immediately if it is missing. Install Chrome and run `npx playwright install webkit` for WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` when pointing to compatible local binaries.
-- `npm run test:clean`: exports tracked files into an isolated directory and rehearses `npm ci`, `npm run setup`, `npm run build` and verification checks (requires network access for dictionary download and a browser).
+- `npm run test:clean`: exports tracked files into an isolated directory and rehearses `npm ci`, `npm run build` and verification checks including local-file zero-network and zero-storage checks (requires npm package access and a browser).
 
 ## Automated release and GitHub Pages publication (`vX.Y.Z` tag)
 
@@ -49,13 +47,13 @@ git push origin vX.Y.Z
 ```
 
 3. Pushing the tag triggers the 4-job [Publish editor to Pages](https://github.com/robmar-net/furigana/actions/workflows/pages.yml) workflow ([`.github/workflows/pages.yml`](../.github/workflows/pages.yml)). Under **Settings → Pages**, keep **GitHub Actions** as the source, and under **Settings → Environments → `github-pages` → Deployment branches and tags**, allow both `main` and `v*.*.*` tags.
-   - **`build`** (`contents: read`): validates the `vX.Y.Z` tag format, matching versions across `package.json` and `package-lock.json`, commit ancestry on `main`, and the absence of an existing release. It runs `npm audit --omit=dev --audit-level=high`, `npm run setup`, `npm test`, `npm run test:corpus`, and two deterministic builds verified with `cmp`, `sha256sum --check --strict`, and the embedded version label.
+   - **`build`** (`contents: read`): validates the `vX.Y.Z` tag format, matching versions across `package.json` and `package-lock.json`, commit ancestry on `main`, and the absence of an existing release. It runs `npm audit --omit=dev --audit-level=high`, `npm test`, `npm run test:corpus`, and two deterministic builds verified with `cmp`, `sha256sum --check --strict`, and the embedded version label.
    - **`release`** (`contents: write`): runs in an isolated job without repository checkout or npm, re-verifies the downloaded `release-assets` against the build digest, and creates the GitHub Release with `furigana.html` and `SHA256SUMS` atomically. This is compatible with **GitHub Immutable Releases**; if release creation fails, `deploy` does not run.
    - **`deploy`** (`pages: write`, `id-token: write`, `github-pages` environment): publishes only `index.html` to GitHub Pages and verifies the live response with `curl -fsSL --compressed` against the expected SHA-256 digest. If `release` succeeds (creating the immutable GitHub Release) while `deploy` fails, use **Re-run failed jobs** (or trigger `workflow_dispatch` on `main` with that tag) rather than **Re-run all jobs**, which would fail on the existing release. If the post-deployment check fails, investigate immediately because the site may already be serving updated bytes.
-4. After the workflow succeeds, open [GitHub Pages](https://robmar-net.github.io/furigana/) in a fresh tab to check the version label, then run the manual verification below in an empty directory (substituting the released tag). Also verify the sample, pasted source, **Public URL** and result copy on desktop and phone.
+4. After the workflow succeeds, open [GitHub Pages](https://robmar-net.github.io/furigana/) in a fresh tab to check the version label, then run the manual verification below in an empty directory (substituting the released tag). Also verify the sample, pasted source, direct result editing and result copy on desktop and phone.
 
 ```sh
-tag=v0.3.1
+tag=v0.4.0
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

@@ -11,20 +11,18 @@ We are grateful to the developers, lexicographers and maintainers whose work mak
 
 | ソフトウェア・辞書 / Project | 役割 / Contribution | 利用条件 / Terms |
 | --- | --- | --- |
-| [@patdx/kuromoji 1.0.4](https://github.com/patdx/kuromoji.js) | 最初の形態素解析 / Initial segmentation and readings | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| [@patdx/kuromoji 1.0.4](https://github.com/patdx/kuromoji.js) | 形態素解析と読みの生成 / Tokenization and readings | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | doublearray 0.0.2（`@patdx/kuromoji` 同梱 / vendored in `@patdx/kuromoji`） | Double-Array Trie 構造 / Double-Array Trie structure | [MIT](notices/doublearray-license.txt) |
-| MeCab-IPADIC 2.7.0-20070801（`@patdx/kuromoji 1.0.4` 経由 / via `@patdx/kuromoji 1.0.4`） | 最初の読みの辞書 / Initial lexicon | [NAIST・ICOT の権利表記と条件 / NAIST & ICOT notice and conditions](notices/ipadic-notice.txt) |
-| [lindera-wasm 7.4.2](https://github.com/lindera/lindera/tree/v7.4.2/lindera-wasm) | 別系統の解析 / Independent comparison | [MIT](https://github.com/lindera/lindera/blob/v7.4.2/lindera-wasm/LICENSE) |
-| [Lindera UniDic 7.4.2](https://github.com/lindera/lindera/releases/tag/v7.4.2) · UniDic 2.1.2 | 読みの照合 / Comparison lexicon | UniDic Consortium, [BSD option](https://clrd.ninjal.ac.jp/unidic/copying/BSD), see the installed archive’s `lindera-unidic/NOTICE.txt` |
-| [fflate 0.8.3](https://github.com/101arrowz/fflate) | 辞書の展開 / Archive decompression | MIT |
+| MeCab-IPADIC 2.7.0-20070801（`@patdx/kuromoji 1.0.4` 経由 / via `@patdx/kuromoji 1.0.4`） | 日本語の読みの辞書 / Japanese reading lexicon | [NAIST・ICOT の権利表記と条件 / NAIST & ICOT notice and conditions](notices/ipadic-notice.txt) |
+| [fflate 0.8.3](https://github.com/101arrowz/fflate) | 辞書の展開 / Dictionary decompression | MIT |
 | [parse5 8.1.1](https://github.com/inikulin/parse5) | 元の位置を保つ HTML 解析 / HTML source locations | MIT |
 | [entities 9.0.0](https://github.com/fb55/entities) | 文字参照の処理 / Character references in parse5 | BSD-2-Clause |
 | [esbuild 0.28.2](https://github.com/evanw/esbuild) | 開発用の単一ファイル生成 / Maintainer bundling only | MIT |
 | [playwright 1.66.0](https://github.com/microsoft/playwright) | 開発用のブラウザーテスト / Browser testing only | Apache 2.0 |
 
-[Node.js](https://nodejs.org/) と [npm](https://www.npmjs.com/) を使用します。バージョンと取得元は [package-lock.json](../package-lock.json) と [辞書の定義](../src/assets.js) で確認できます。外部の実装や辞書は各提供元から手元に取得します。再配布する場合は各提供元の利用条件に従い、必要な著作権表示・ライセンス・免責事項を保持してください。
+[Node.js](https://nodejs.org/) と [npm](https://www.npmjs.com/) を使用します。バージョンと取得元は [package-lock.json](../package-lock.json) で、同梱する IPADIC 辞書ファイルと照合ハッシュは [src/local/assets.js](../src/local/assets.js) で確認できます。外部の実装や辞書は各提供元から手元に取得します。再配布する場合は各提供元の利用条件に従い、必要な著作権表示・ライセンス・免責事項を保持してください。
 
-The lockfile pins npm packages and the asset manifest identifies the verified dictionary archive. Dependencies and dictionaries are installed locally. If redistributing them, follow their separate terms and retain their required copyright notices, licenses and disclaimers. Keep the text, prompts, replies and dictionary archives out of Git and shared files. Confirm your rights to the article and the applicable chat service terms.
+The lockfile pins npm packages, and [src/local/assets.js](../src/local/assets.js) verifies the embedded MeCab-IPADIC files by SHA-256. Dependencies and dictionaries are installed locally. If redistributing them, follow their separate terms and retain their required copyright notices, licenses and disclaimers. Keep the text, prompts, replies and dictionary files out of Git and shared files. Confirm your rights to the article and the applicable chat service terms.
 
 このプロジェクト独自のコードと文書 / Original project code and documentation
 

@@ -1,34 +1,66 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hiragana,han,kana,composeKana,compareOffsets,splitSource,agreements} from '../src/offsets.js'
-test('結合文字を変えず、UTF-8 の途中や欠落を拒む',()=>{
- const t='🙂𠮷野家で仕事で'
- const item={surface:'仕事',byteStart:17,byteEnd:23,details:{9:'シゴト'}}
- assert.equal(compareOffsets(t,[item]).get('5:7'),'しごと')
- for(const v of [{...item,byteStart:18},{...item,surface:'別字'}])assert.throws(()=>compareOffsets(t,[v]))
+import {hiragana,han,kana,composeKana,splitSource,number,adjacentSpan,spanRisk} from '../src/offsets.js'
+
+test('結合文字や補助面の位置を保ち、表記が一致しない分割結果を拒む',()=>{
  assert.throws(()=>splitSource('今日',()=>[{surface_form:'今'}]))
- assert.equal(splitSource('が昨日',s=>[{surface_form:s}])[0].end,4)
+ assert.equal(splitSource('か\u3099昨日',s=>[{surface_form:s}])[0].end,4)
+ const parts=splitSource('🙂𠮷野家で仕事で',s=>[{surface_form:s,reading:'テスト',pronunciation:'テスト'}])
+ assert.deepEqual(parts.map(({word,start,end})=>({word,start,end})),[
+   {word:'🙂',start:0,end:1},
+   {word:'𠮷',start:1,end:2},
+   {word:'野家で仕事で',start:2,end:8}
+ ])
 })
 
-test('分割方向が逆でも、欠落や未確定の境界には合意を付けない',()=>{
- const token=(start,end,pron)=>({start,end,pron})
- const a=token(0,1,'とう'),b=token(1,2,'きょー')
- assert.deepEqual(agreements([a,b],new Map([['0:2','とうきょー']])),[[0,2]])
- const parts=new Map([['0:1','とう'],['1:2','きょー']])
- assert.deepEqual(agreements([token(0,2,'とうきょー')],parts),[[0,1]])
- for(const t of [[a],[a,token(1,2,null)],[a,token(2,3,'きょー')]])
-   assert.deepEqual(agreements(t,new Map([['0:2','とうきょー']])),[])
- assert.deepEqual(agreements([token(0,3,'とうきょー')],parts),[])
+test('number と adjacentSpan で数字表現と同一行の隣接区間を判定する',()=>{
+ for(const w of ['12','１２','四月','一日','2026年','十万','〇'])assert.equal(number.test(w),true,w)
+ for(const w of ['仕事','12人','年','一月日',''])assert.equal(number.test(w),false,w)
+ const spans=[
+   {line:0,start:0,end:2,word:'12',reading:'-'},
+   {line:0,start:2,end:3,word:'人',reading:'にん'},
+   {line:0,start:4,end:5,word:'駅',reading:'えき'},
+   {line:1,start:5,end:6,word:'前',reading:'まえ'}
+ ]
+ assert.equal(adjacentSpan(spans,0),true)
+ assert.equal(adjacentSpan(spans,1),false)
+ assert.equal(adjacentSpan(spans,2),false)
+ assert.equal(adjacentSpan(spans,3),false)
 })
 
-test('単語の境界が一致したときだけ照合用の品詞を参照できる',()=>{
- const details=new Map()
- const t={surface:'映画',byteStart:0,byteEnd:6,isUnknown:false,details:{9:'エーガ'}}
- compareOffsets('映画',[t],details)
- assert.equal(details.get('0:2'),t)
- const split=new Map()
- compareOffsets('映画',[{...t,surface:'映',byteEnd:3},{...t,surface:'画',byteStart:3}],split)
- assert(!split.has('0:2'))
+test('spanRisk で未知読み・数字と直後の語・保護行直後の先頭語を分類する',()=>{
+ const empty=new Set()
+ const locked=new Set([0])
+ const numSpans=[
+   {line:0,start:0,end:2,word:'12',reading:'-'},
+   {line:0,start:2,end:3,word:'人',reading:'にん'},
+   {line:0,start:4,end:5,word:'人',reading:'にん'}
+ ]
+ assert.equal(spanRisk(numSpans,0,empty),'number')
+ assert.equal(spanRisk(numSpans,1,empty),'number')
+ assert.equal(spanRisk(numSpans,2,empty),undefined)
+
+ const fullwidthSpans=[
+   {line:0,start:0,end:2,word:'１２',reading:'-'},
+   {line:0,start:2,end:3,word:'人',reading:'にん'}
+ ]
+ assert.equal(spanRisk(fullwidthSpans,1,empty),'number')
+
+ const contextSpans=[
+   {line:1,start:0,end:1,word:'駅',reading:'えき'},
+   {line:1,start:1,end:2,word:'前',reading:'まえ'},
+   {line:2,start:0,end:2,word:'仕事',reading:'しごと'}
+ ]
+ assert.equal(spanRisk(contextSpans,0,locked),'context')
+ assert.equal(spanRisk(contextSpans,1,locked),undefined)
+ assert.equal(spanRisk(contextSpans,2,locked),undefined)
+ assert.equal(spanRisk(contextSpans,0,empty),undefined)
+
+ // 優先順位は unknown → number → context の順になる。
+ assert.equal(spanRisk([{line:1,start:0,end:2,word:'12',reading:'?'}],0,locked),'unknown')
+ assert.equal(spanRisk([{line:1,start:0,end:2,word:'四月',reading:'しがつ'}],0,locked),'number')
+ assert.equal(spanRisk([{line:0,start:0,end:1,word:'𠮷',reading:'?'}],0,empty),'unknown')
+ assert.equal(spanRisk([{line:0,start:0,end:2,word:'仕事',reading:'しごと'}],0,empty),undefined)
 })
 
 test('ヶ・ヵをひらがなに変換せず、〆を漢字扱いし、結合濁点だけを合成する',()=>{

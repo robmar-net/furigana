@@ -12,10 +12,22 @@ const fields=['VERSION','APP','STYLE','ENGINE','ASSETS','TOGGLE','NOTICES']
 const scriptFields=new Set(['APP','ENGINE','ASSETS','TOGGLE','NOTICES'])
 const externalTags=new Set(['link','iframe','img','object','embed','video','audio','base','form'])
 
-// バンドルに含められるソースを制限し、旧版の自動起動を防ぐ。
+const requiredCsp=['default-src','connect-src','base-uri','form-action']
+const allowedCsp=new Map([
+ ['default-src',["'none'"]],
+ ['connect-src',["'none'"]],
+ ['base-uri',["'none'"]],
+ ['form-action',["'none'"]],
+ ['script-src',["'unsafe-inline'"]],
+ ['style-src',["'unsafe-inline'"]],
+ ['worker-src',['blob:']]
+])
+const forbiddenCsp=new Set(["'wasm-unsafe-eval'","'unsafe-eval'",'*'])
+
+// バンドルに含められるソースを限定し、廃止モジュールや外部パッケージの混入を防ぐ。
 export function checkInput(path){
- const local=/^(?:operator\/local\/(?:editor|messages)|src\/(?:analysis-core|assets|offsets|review|validation|local\/(?:engine|exchange|import|instructions-en|instructions-ja|reading-evidence|recovery|session|source|worker)))\.js$/
- const library=/^node_modules\/(?:@patdx\/kuromoji|fflate|lindera-wasm|parse5|entities)\/[\w./-]+\.m?js$/
+ const local=/^(?:operator\/local\/(?:editor|messages)|src\/(?:analysis-core|offsets|review|validation|local\/(?:engine|exchange|instructions-en|instructions-ja|session|source|worker)))\.js$/
+ const library=/^node_modules\/(?:@patdx\/kuromoji|fflate|parse5|entities)\/[\w./-]+\.m?js$/
  if(path.includes('..')||(!local.test(path)&&!library.test(path)))throw Error('unexpected input '+path)
 }
 async function bundle(entry){
@@ -28,8 +40,29 @@ async function bundle(entry){
  return outputFiles[0].text
 }
 
+// 単独 HTML の CSP を許可リストで検証し、通信遮断と不要・危険ディレクティブの混入を防ぐ。
+function validCsp(value){
+ if(typeof value!=='string')return false
+ const directives=new Map()
+ for(const raw of value.split(';')){
+   const part=raw.trim()
+   if(!part)continue
+   const parts=part.split(/\s+/).map(s=>s.toLowerCase())
+   const name=parts[0],tokens=parts.slice(1)
+   if(!tokens.length)return false
+   if(tokens.some(t=>forbiddenCsp.has(t)||/^https?:/i.test(t)))return false
+   if(!directives.has(name)){
+     const allowed=allowedCsp.get(name)
+     if(!allowed||tokens.length!==allowed.length||tokens.some((t,i)=>t!==allowed[i]))return false
+     directives.set(name,tokens)
+   }
+ }
+ return requiredCsp.every(name=>directives.has(name))
+}
+
 function inspectTree(root){
- let styles=0,scripts=0,csp=false
+ let styles=0,scripts=0
+ const cspValues=[]
  const stack=[root]
  while(stack.length){
    const node=stack.pop()
@@ -47,15 +80,16 @@ function inspectTree(root){
        if(child.tagName?.toLowerCase()==='meta'){
          const metaAttrs=child.attrs||[]
          const equiv=metaAttrs.find(a=>a.name.toLowerCase()==='http-equiv')?.value?.trim().toLowerCase()
-         const value=metaAttrs.find(a=>a.name.toLowerCase()==='content')?.value?.trim()
-         if(equiv==='content-security-policy'&&value)csp=true
+         if(equiv==='content-security-policy'){
+           cspValues.push(metaAttrs.find(a=>a.name.toLowerCase()==='content')?.value??'')
+         }
        }
      }
    }
    for(const child of node.childNodes||[])stack.push(child)
    if(node.content)stack.push(node.content)
  }
- return {styles,scripts,csp}
+ return {styles,scripts,cspValues}
 }
 export function pack(template,content){
  const tpl=inspectTree(parse(template))
@@ -71,7 +105,8 @@ export function pack(template,content){
  if(out.styles!==tpl.styles||out.scripts!==tpl.scripts)throw Error('tag mismatch')
  if(/<!doctype\s+html|<html\b|<head\b/i.test(template)){
    if(out.styles!==1||out.scripts!==5)throw Error('tag mismatch')
-   if(!out.csp)throw Error('missing csp')
+   if(out.cspValues.length===0)throw Error('missing csp')
+   if(!out.cspValues.every(validCsp))throw Error('invalid csp')
  }
  return output
 }
@@ -86,7 +121,7 @@ export async function assemble(){
    STYLE:await text('operator/local/editor.css'),
    TOGGLE:await text('src/local/toggle.js'),
    NOTICES:notices,
-   ASSETS:JSON.stringify({ipadic,wasm:encode(payload.wasm),zip:encode(payload.zip)})
+   ASSETS:JSON.stringify({ipadic})
  })
 }
 

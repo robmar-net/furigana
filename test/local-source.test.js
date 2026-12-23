@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseSource,applyEdits,removeGenerated,formatRuby,checkEdit,notationView,hatenaView,detectNotation} from '../src/local/source.js'
+import {parseSource,sourceFile,applyEdits,removeGenerated,formatRuby,checkEdit,notationView,hatenaView,detectNotation} from '../src/local/source.js'
 const manual='<ruby>澪<rt>みお</rt></ruby>'
 const station='<ruby class="furigana-auto">駅<rt>えき</rt></ruby>'
 test('手動ルビと元の表記を守り、往復しても一字も変えない',()=>{
@@ -342,4 +342,20 @@ test('htmlTags の引用と境界判定およびリンクのタグ保護を守�
  const omittedDoc=parseSource(('<!'+'--a-->').repeat(10000)+'\n'+'    x\n'.repeat(10000),'notation')
  assert.equal(omittedDoc.omissions.length,10000)
  assert(performance.now()-t0<500)
+})
+
+test('sourceFile が UTF-8 BOM を除き、不正な UTF-8 と上限超過を拒否する',async()=>{
+ const bom=new Blob([new Uint8Array([0xef,0xbb,0xbf]),'<p>東京</p>\r\n'])
+ assert.equal(await sourceFile(bom),'<p>東京</p>\r\n')
+ await assert.rejects(sourceFile(new Blob([new Uint8Array([0xff,0xfe])])))
+ await assert.rejects(sourceFile(null),{message:'size'})
+ await assert.rejects(sourceFile({size:4000001,async arrayBuffer(){return new ArrayBuffer(0)}}),{message:'size'})
+ await assert.rejects(sourceFile({size:1,async arrayBuffer(){return new ArrayBuffer(6)}},5),{message:'size'})
+ assert.equal(await sourceFile(new Blob(['駅']),3),'駅')
+})
+
+test('parseSource が未対応の passage モードを range として拒否する',()=>{
+ assert.throws(()=>parseSource('a','passage'),{message:'range'})
+ assert.throws(()=>parseSource('a','other'),{message:'range'})
+ assert.throws(()=>parseSource(null,'html'),{message:'range'})
 })

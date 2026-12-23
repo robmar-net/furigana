@@ -9,23 +9,15 @@ export const composeKana=s=>s.replace(/[ぁ-ゔァ-ヴ][\u3099\u309A]/gu,pair=>{
  return c.length===1?c:pair
 })
 
-// UTF-8 バイト位置は、元の文字列の境界と表記が一致するときだけ使う。
-const utf8=new TextEncoder()
-export function compareOffsets(text,tokens,details){
- const chars=Array.from(text),offsets=new Map([[0,0]]),out=new Map()
- let bytes=0,last=0
- chars.forEach((s,i)=>{bytes+=utf8.encode(s).length;offsets.set(bytes,i+1)})
- for(const t of tokens){
-   const start=offsets.get(t.byteStart),end=offsets.get(t.byteEnd)
-   if(!(start>=last && end>start) || chars.slice(start,end).join('')!==t.surface)throw Error('alignment')
-   const alt=hiragana(t.details?.[9])
-   if(!t.isUnknown&&alt&&kana.test(alt)){
-     out.set(start+':'+end,alt)
-     details?.set(start+':'+end,t)
-   }
-   last=end
- }
- return out
+export const number=/^[0-9０-９〇零一二三四五六七八九十百千万億兆]+(?:年|月|日)?$/u
+export function adjacentSpan(spans,i){
+ return i+1<spans.length&&spans[i].line===spans[i+1].line&&spans[i].end===spans[i+1].start
+}
+export function spanRisk(spans,i,locked){
+ const t=spans[i]
+ if(t.reading==='?')return 'unknown'
+ if(number.test(t.word)||(i>0&&adjacentSpan(spans,i-1)&&number.test(spans[i-1].word)))return 'number'
+ if(locked.has(t.line-1)&&spans[i-1]?.line!==t.line)return 'context'
 }
 
 const vs=/^[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]$/u
@@ -34,15 +26,13 @@ const segment=/[\u{10000}-\u{E00FF}\u{E01F0}-\u{10FFFF}][\uFE00-\uFE0F\u{E0100}-
 const rawPart=/^[\s\uFE00-\uFE0F\u{10000}-\u{10ffff}]/u
 
 // 補助平面の文字と単独の異体字セレクタを分け、異体字セレクタや結合仮名の位置ずれを防ぐ。
-export function splitSource(text,tokenize,details){
+export function splitSource(text,tokenize){
  const out=[]
  let at=0
  for(const part of text.match(segment)||[]){
    const chars=Array.from(part)
    if(rawPart.test(part)){
-     const t={surface_form:part}
-     details?.push(t)
-     out.push({word:part,start:at,end:at+chars.length,reading:'?',pron:null})
+     out.push({word:part,start:at,end:at+chars.length,reading:'?'})
      at+=chars.length
      continue
    }
@@ -67,41 +57,10 @@ export function splitSource(text,tokenize,details){
      const from=starts[pos],to=starts[pos+len]
      const word=chars.slice(from,to).join('')
      const v=hiragana(t.reading)
-     const p=hiragana(t.pronunciation)
-     details?.push(t)
-     out.push({word,start:at+from,end:at+to,reading:v&&kana.test(v)?v:'?',pron:p&&kana.test(p)?p:null})
+     out.push({word,start:at+from,end:at+to,reading:v&&kana.test(v)?v:'?'})
      pos+=len
    }
    at+=chars.length
  }
  return out
-}
-
-// 両方の辞書に共通する最小の区間で比較する。途中の欠落や未知語は飛ばさない。
-export function agreements(tokens,other){
- const byStart=new Map()
- for(const [range,pron] of other){
-   const [start,end]=range.split(':').map(Number)
-   byStart.set(start,{end,pron})
- }
- const matches=[]
- for(let i=0;i<tokens.length;i++){
-   let left=tokens[i].start,right=left,a='',b='',j=i
-   if(!byStart.has(left))continue
-   do{
-     if(left<=right){
-       const t=tokens[j]
-       if(!t?.pron||t.start!==left||t.end<=left)break
-       a+=t.pron;left=t.end;j++
-     }
-     if(right<left){
-       const t=byStart.get(right)
-       if(!t)break
-       b+=t.pron;right=t.end
-     }
-     if(left===right&&a===b)matches.push([i,j])
-   }while(left!==right)
-   i=Math.max(i,j-1)
- }
- return matches
 }

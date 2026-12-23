@@ -3,118 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src https://*.hatenablog.com https://*.hatenablog.jp https://*.hatenadiary.com https://*.hatenadiary.jp https://*.hatenadiary.org https://*.hateblo.jp; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Furigana · ふりがな</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header><div class="frame bar">
  <div class="brand"><span class="seal" aria-hidden="true"><small>ぶん</small>文</span><span>Furigana<small id="version">/*VERSION*/</small></span></div>
- <div class="language"><button id="ja" lang="ja">日本語</button><button id="en" lang="en">English</button></div>
+ <div class="language"><button type="button" id="ja" lang="ja" aria-pressed="true">日本語</button><button type="button" id="en" lang="en" aria-pressed="false">English</button></div>
 </div></header>
 <noscript>JavaScript を有効にしてください。Please enable JavaScript.</noscript>
 <main class="frame">
- <ol class="steps"><li><b>01</b><span data-t="load"></span></li><li><b>02</b><span data-t="review"></span></li><li><b>03</b><span data-t="finish"></span></li></ol>
- <p id="status" role="status" aria-live="polite" hidden></p>
- <section id="start">
-  <div class="intro"><div><h1 data-t="title" tabindex="-1"></h1><p data-t="subtitle"></p></div>
-   <div class="sample" lang="ja" aria-hidden="true"><ruby>春<rt>はる</rt></ruby>の<ruby>海<rt>うみ</rt></ruby><i>。</i></div>
+ <p id="status" role="status" aria-live="polite"></p>
+ <div class="intro"><div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
+  <div class="sample" lang="ja" aria-hidden="true"><ruby>春<rt>はる</rt></ruby>の<ruby>海<rt>うみ</rt></ruby><i>。</i></div>
+ </div>
+ <section class="card" id="sourceSection">
+  <div class="row spread"><label for="source" data-t="source"></label>
+   <div class="row tools"><button type="button" class="link" id="example" data-t="example"></button>
+   <button type="button" class="minor" id="openFile" data-t="open"></button><input id="file" type="file" accept=".txt,.md,.html,.htm" hidden></div>
   </div>
-  <div class="card">
-   <div class="row spread"><label for="source" data-t="source"></label>
-    <div class="row tools"><button class="link" id="example" data-t="example"></button>
-    <button class="minor" id="openFile" data-t="open"></button><input id="file" type="file" accept=".txt,.md,.html,.htm" hidden>
-    <button class="minor" id="openUrl" data-t="url"></button></div>
-   </div>
-   <div id="urlPanel" class="inset" hidden>
-    <label for="url" data-t="public"></label><p data-t="publicInfo"></p>
-    <div class="row"><input type="url" id="url" placeholder="https://…hatenablog.com/entry/…"><button id="fetch" data-t="fetch"></button></div>
-   </div>
-   <div id="selection" class="inset" hidden><label for="passages" data-t="pick"></label><select id="passages"></select><button id="insert" data-t="insert"></button></div>
-   <textarea id="source" lang="ja" rows="6" autocomplete="off" spellcheck="false" data-ph="paste"></textarea>
-   <div class="row spread"><div class="row"><label for="mode" data-t="mode"></label><select id="mode">
-    <option value="html" data-t="html"></option><option value="notation" data-t="notation"></option>
-    <option value="passage" data-t="passage"></option></select></div><output id="length" for="source"></output></div>
-   <p class="hint" id="modeHelp"></p>
-   <div id="notationHint" class="inset row spread" role="status" hidden><span data-t="notationDetected"></span><button type="button" id="switchNotation" class="minor" data-t="switchNotation"></button></div>
-   <div id="startSkipped" class="inset omissions" hidden></div>
-   <div class="actions"><button id="add" class="primary" data-t="add"></button><button id="edit" data-t="edit"></button><button id="remove" class="danger" data-t="remove"></button></div>
-   <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button id="cancel" data-t="cancel"></button></div>
-   <div class="row">
-    <button id="openReview" class="minor" data-t="openReview"></button>
-    <input id="reviewFile" type="file" accept=".json,application/json" hidden>
-    <button id="resume" class="link" data-t="resume" hidden></button>
-   </div>
-  </div>
-  <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
+  <textarea id="source" lang="ja" rows="6" autocomplete="off" spellcheck="false" data-ph="paste"></textarea>
+  <div class="row spread"><div class="row"><label for="mode" data-t="mode"></label><select id="mode">
+   <option value="html" data-t="html"></option><option value="notation" data-t="notation"></option>
+  </select></div><output id="length" for="source"></output></div>
+  <p class="hint" id="modeHelp"></p>
+  <div id="notationHint" class="inset row spread" role="status" hidden><span data-t="notationDetected"></span><button type="button" id="switchNotation" class="minor" data-t="switchNotation"></button></div>
+  <div class="actions"><button type="button" id="add" class="primary" data-t="add"></button><button type="button" id="remove" class="danger" aria-expanded="false" data-t="remove"></button></div>
+  <div id="removeConfirm" class="inline-confirm row spread" role="alert" hidden><span id="removeConfirmText"></span><div class="row"><button type="button" id="confirmRemove" class="danger" data-t="remove"></button><button type="button" id="cancelRemove" class="minor" data-t="cancel"></button></div></div>
+  <div id="replaceConfirm" class="inline-confirm row spread" role="alert" hidden><span id="replaceConfirmText"></span><div class="row"><button type="button" id="confirmReplace" class="danger" data-t="proceed"></button><button type="button" id="cancelReplace" class="minor" data-t="cancel"></button></div></div>
+  <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button type="button" id="cancel" data-t="cancel"></button></div>
  </section>
- <section id="work" hidden>
-  <div class="row spread"><h1 data-t="reviewTitle" tabindex="-1"></h1>
-   <button id="skipPreview" class="primary" data-t="skipPreview" hidden></button>
-   <button id="original" class="link" data-t="original"></button></div>
+ <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
+ <section id="reviewSection" hidden>
+  <div class="row spread"><h2 id="reviewTitle" data-t="reviewTitle" tabindex="-1"></h2>
+   <button type="button" id="skipPreview" class="primary" data-t="skipPreview" hidden></button>
+  </div>
   <p data-t="reviewInfo"></p>
   <p id="warnings" class="hint"></p>
-  <div id="workSkipped" class="inset omissions" hidden></div>
   <div class="layout">
-   <section class="card">
-    <div class="row spread"><h2 data-t="preview"></h2><button class="link" id="manual" data-t="manual"></button></div>
+   <div class="card">
+    <h3 data-t="preview"></h3>
     <div id="preview" lang="ja"></div>
-   </section>
-   <section class="card decisions"><div class="row spread"><h2 data-t="check"></h2><span id="count" role="status"></span></div>
+   </div>
+   <div class="card decisions"><div class="row spread"><h3 data-t="check"></h3><span id="count" role="status"></span></div>
     <select id="queue" aria-describedby="context readingInfo kind" data-label="check"></select>
     <div id="inspector">
-     <p id="kind" class="hint"></p><p id="context" lang="ja"></p><p id="suggestion" lang="ja"></p>
+     <span id="guardBadge" class="guard-pill" data-t="guardBadge" hidden></span>
+     <p id="kind" class="hint"></p><p id="context" lang="ja"></p><p id="suggestion"></p>
      <span id="readingInfo" hidden></span>
-     <div class="row" id="candidates" role="group" data-label="alternatives" hidden></div>
      <div id="fields"><label for="reading" data-t="reading"></label><input id="reading" aria-describedby="context readingInfo kind" lang="ja" autocomplete="off" spellcheck="false"></div>
      <div class="row">
-      <button id="use" aria-describedby="context readingInfo kind" class="primary" data-t="accept"></button>
-      <button id="ack" aria-describedby="context readingInfo kind" data-t="ack"></button>
-      <button id="save" aria-describedby="context readingInfo kind" data-t="save"></button>
-      <button id="keep" aria-describedby="context readingInfo kind" data-t="keep"></button>
-      <button id="omit" aria-describedby="context readingInfo kind" data-t="omit"></button>
+      <button type="button" id="use" aria-describedby="context readingInfo kind" class="primary" data-t="accept"></button>
+      <button type="button" id="ack" aria-describedby="context readingInfo kind" data-t="ack"></button>
+      <button type="button" id="save" aria-describedby="context readingInfo kind" class="primary" data-t="save"></button>
+      <button type="button" id="keep" aria-describedby="context readingInfo kind" data-t="keep"></button>
+      <button type="button" id="omit" aria-describedby="context readingInfo kind" data-t="omit"></button>
      </div>
     </div>
     <p id="resolved" data-t="resolved"></p>
-    <button class="link" id="pending" data-t="pending"></button><button id="batch"></button>
-   </section>
-  </div>
-  <section class="card optional">
-   <div class="row spread"><div><h2 data-t="ai"></h2><p data-t="aiInfo"></p></div><button id="aiOpen" data-t="aiOpen"></button></div>
-   <div id="aiPanel" hidden>
-    <label for="prompt" data-t="instructions"></label><textarea id="prompt" rows="3" readonly></textarea>
-    <div class="row"><button id="copyPrompt" data-t="copyPrompt"></button><button id="download" data-t="download"></button></div>
-    <details><summary data-t="sharing"></summary><textarea id="request" rows="7" readonly data-label="sharing"></textarea></details>
-    <label for="response" data-t="reply"></label><textarea id="response" rows="3" autocomplete="off" spellcheck="false" data-ph="replyHint"></textarea>
-    <div class="row"><button id="openReply" data-t="openReply"></button><input type="file" id="replyFile" accept=".txt,.json" hidden><button id="apply" data-t="apply"></button></div>
+    <div class="row spread inspector-foot">
+     <button type="button" class="link" id="pending" data-t="pending"></button>
+     <button type="button" class="minor" id="acceptRemaining"></button>
+    </div>
+    <button type="button" id="batch"></button>
    </div>
-  </section>
-  <section class="card optional">
-   <h2 data-t="privateTitle"></h2>
-   <p id="privateInfo" data-t="privateInfo"></p>
-   <button id="saveReview" aria-describedby="privateInfo" data-t="saveReview"></button>
-  </section>
-  <div class="row spread"><button class="link" id="backSource" data-t="back"></button><button class="primary" id="next" data-t="next"></button></div>
- </section>
- <section id="done" hidden>
-  <h1 id="outputTitle" tabindex="-1"></h1><p id="destination"></p>
-  <div class="card"><label for="result" id="resultLabel"></label>
-   <textarea id="result" rows="10" readonly autocomplete="off" spellcheck="false" lang="ja"></textarea>
-   <p id="finalWarning" class="hint"></p>
-   <div id="doneSkipped" class="inset omissions" hidden></div>
-   <div class="row spread"><button id="backReview" data-t="backReview"></button><div class="row"><button id="saveResult" data-t="saveResult"></button><button id="copy" class="primary" data-t="copy"></button></div></div>
   </div>
-  <div class="row spread"><button class="link" id="doneOriginal" data-t="original"></button><button class="link" id="again" data-t="again"></button></div>
+  <details class="nested-details" id="aiDetails" hidden>
+   <summary data-t="ai"></summary>
+   <p data-t="aiInfo"></p>
+   <div class="row"><button type="button" id="copyPrompt" class="primary" data-t="copyPrompt" disabled></button><button type="button" id="download" class="minor" data-t="download" disabled></button></div>
+   <details><summary data-t="sharing"></summary><textarea id="request" rows="7" readonly data-label="sharing"></textarea></details>
+   <label for="response" data-t="reply"></label><textarea id="response" rows="3" autocomplete="off" spellcheck="false" data-ph="replyHint"></textarea>
+   <div class="row"><button type="button" id="apply" class="primary" data-t="apply"></button><button type="button" id="openReply" class="minor" data-t="openReply"></button><input type="file" id="replyFile" accept=".txt,.json" hidden></div>
+   <div id="aiSkippedReport" class="inset error-banner" role="status" tabindex="-1" hidden></div>
+  </details>
  </section>
- <details class="extra"><summary data-t="switch"></summary><p data-t="switchInfo"></p><textarea id="snippet" rows="4" readonly data-label="switch"></textarea><button id="copySnippet" data-t="copySnippet"></button></details>
- <footer class="row spread"><span>Furigana　·　robmar / Robert Maron</span><button class="link" id="credits" data-t="credits"></button></footer>
+ <details class="nested-details" id="skippedDetails" hidden>
+  <summary id="skippedSummary"></summary>
+  <div id="skippedContent" class="omissions"></div>
+ </details>
+ <section class="card" id="resultSection" hidden>
+  <h2 id="outputTitle" tabindex="-1"></h2>
+  <p id="destination"></p>
+  <div id="pendingWarning" class="inset warn-banner row spread" role="status" hidden><span id="pendingWarningText"></span><button type="button" id="acceptRemainingResult" class="minor" data-t="acceptRemaining"></button></div>
+  <div id="dirtyBanner" class="inset dirty-banner" role="status" data-t="dirtyBanner" hidden></div>
+  <div id="dirtyConfirm" class="inline-confirm row spread" role="alert" hidden><span id="dirtyConfirmText" data-t="dirtyConfirm"></span><div class="row"><button type="button" id="confirmOverwrite" class="danger" data-t="confirmOverwrite"></button><button type="button" id="cancelOverwrite" class="minor" data-t="cancelOverwrite"></button></div></div>
+  <label for="result" id="resultLabel"></label>
+  <textarea id="result" lang="ja" rows="10" autocomplete="off" spellcheck="false"></textarea>
+  <div class="row spread"><button type="button" id="saveOriginal" class="link" data-t="saveOriginal"></button><div class="row"><button type="button" id="saveResult" data-t="saveResult"></button><button type="button" id="copy" class="primary" data-t="copy"></button></div></div>
+ </section>
+ <details class="extra" id="toggleDetails"><summary data-t="switch"></summary><p data-t="switchInfo"></p><textarea id="snippet" rows="4" readonly data-label="switch"></textarea><button type="button" id="copySnippet" data-t="copySnippet"></button></details>
+ <details class="extra" id="creditsDetails"><summary data-t="credits"></summary><pre id="creditsText" class="credits-box" tabindex="0"></pre></details>
+ <footer class="row spread"><span>Furigana　·　robmar / Robert Maron</span></footer>
 </main>
-<dialog id="modal"><h2 id="modalTitle"></h2><p id="modalInfo"></p>
- <textarea id="clean" rows="9" readonly data-label="original"></textarea>
- <div id="manualFields" hidden><label for="line" data-t="line"></label><select id="line"></select><label for="segment" data-t="range"></label><textarea id="segment" rows="4" readonly></textarea><label for="custom" data-t="reading"></label><input id="custom" lang="ja" autocomplete="off" spellcheck="false"></div>
- <p role="alert" id="modalError"></p>
- <div class="row"><button id="close" data-t="close"></button><button id="saveOriginal" data-t="saveOriginal"></button><button id="confirm" class="primary"></button></div>
-</dialog>
 <script type="text/plain" id="notice">/*NOTICES*/</script>
 <script type="text/plain" id="footerScript">/*TOGGLE*/</script>
 <script type="text/plain" id="engine">/*ENGINE*/</script>

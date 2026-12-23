@@ -5,45 +5,15 @@ import {applyEdits,checkEdit} from './source.js'
 
 const overlap=(a,b)=>a.line===b.line&&a.start<b.end&&a.end>b.start
 const inside=(a,b)=>a.line===b.line&&a.start>=b.start&&a.end<=b.end
-const same=(a,b)=>a.line===b.line&&a.start===b.start&&a.end===b.end
 const sort=(a,b)=>a.line-b.line||a.start-b.start
 const bare=r=>r.reading==='?'||r.reading==='-'?null:r.reading
 
-function describe(item,ambiguities,merged){
- if(!ambiguities.length)return
- item.ambiguities=ambiguities
- const exact=ambiguities.length===1&&same(item,ambiguities[0])
- item.merged=merged??!exact
- item.candidates=!item.merged&&exact?ambiguities[0].readings:[]
-}
-
-export function target(item){
- return JSON.stringify([item.source,item.line,item.start,item.end,item.row,item.kind])
-}
-
 export class Session{
  #offsets=new Map()
- constructor(doc,analysis,operation='add'){
-   this.operation=operation
-   this.history=[]
+ constructor(doc,analysis){
    this.doc=doc
    this.job={...analysis,text:doc.text,locked:doc.locked}
-   const risks=new Map()
-   this.ambiguities=[]
-   for(const [entries,kind] of [[analysis.places,'place'],[analysis.common,'common']]){
-     for(const {index,readings} of entries||[]){
-       const reason=readings.length?kind:kind+'Lookup'
-       risks.set(index,reason)
-       this.ambiguities.push({...analysis.spans[index],readings,reason})
-     }
-   }
-   this.items=review(this.job,[],undefined,risks)
-   const byStart=new Map(this.ambiguities.map(p=>[p.line+':'+p.start,p]))
-   for(const item of this.items){
-     const match=byStart.get(item.line+':'+item.start)
-     if(match)describe(item,[match])
-   }
-   this.version=0
+   this.items=review(this.job,[]).items
    const guarded=new Uint8Array(analysis.spans.length)
    for(const [first,last] of analysis.guards||[])guarded.fill(1,first-1,last)
    this.ranges=analysis.spans.map((r,i)=>({...r,reading:bare(r),digits:r.reading==='-',guarded:Boolean(guarded[i])}))
@@ -54,12 +24,12 @@ export class Session{
  }
  get remaining(){return this.items.filter(x=>x.action==='pending').length}
  get batchable(){
-   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.flag&&!i.prior&&!i.ambiguities&&!i.merged)
+   return this.items.filter(i=>i.action==='pending'&&i.source==='ai'&&i.row[3]!=='?'&&!i.flag&&!i.prior&&!i.merged)
  }
- // 確定済みの範囲も依頼に含め、現在位置から保護区間の番号を組み直す。
+ // 確定済みの範囲も依頼に含め、手動省略は '-' として保護区間の番号を組み直す。
  currentJob(){
    const active=this.ranges.filter(r=>!r.owned)
-   const spans=active.map(r=>({...r,reading:r.reading??(r.digits?'-':'?')}))
+   const spans=active.map(r=>({...r,reading:r.reading??(r.digits||r.edited?'-':'?')}))
    const guards=[]
    for(let i=0;i<active.length;i++){
      if(!active[i].guarded)continue
@@ -71,42 +41,33 @@ export class Session{
  }
  snapshot(){
    const job=this.currentJob()
-   const identity=JSON.stringify(['L1',this.doc.raw,this.doc.mode,job,this.version,this.ranges,this.items])
+   const spans=job.spans.map(({line,start,end,word,reading})=>[line,start,end,word,reading])
+   const identity=JSON.stringify(['L1',this.doc.raw,this.doc.mode,job.text,job.locked,spans])
    return {job,identity}
  }
  proposals(job,rows){
    check(!this.items.some(i=>i.source==='ai'&&i.action==='pending'),'pending')
-   const offered=review(job,rows).filter(i=>i.source==='ai')
+   const {items,skipped}=review(job,rows)
+   const offered=items.filter(i=>i.source==='ai')
    for(const i of offered){
-     const suffix=composeKana(i.row[2].match(/[ぁ-ゔー\u3099\u309A]+$/u)?.[0]||'')
-     if(suffix&&i.row[3]!=='?')check(i.row[3].endsWith(suffix)&&i.row[3].length>suffix.length,'ending')
      const originals=this.items.filter(r=>r.source!=='warning'&&inside(r,i))
      const pendingOriginals=originals.filter(o=>o.action==='pending')
-     const ambiguities=this.ambiguities.filter(p=>overlap(i,p))
-     const exact=ambiguities.length===1&&same(i,ambiguities[0])
      const isMerged=pendingOriginals.length>0&&(
        pendingOriginals.length>1||
-       (i.row[0]!==i.row[1]&&!inside(i,pendingOriginals[0]))||
-       (ambiguities.length>0&&!exact)
+       (i.row[0]!==i.row[1]&&!inside(i,pendingOriginals[0]))
      )
-     if(ambiguities.length)describe(i,ambiguities,isMerged)
-     else i.merged=isMerged
-     if(isMerged||ambiguities.length){
+     i.merged=isMerged
+     if(isMerged){
        const reasons=pendingOriginals.flatMap(o=>o.reasons)
-       i.reasons=[...new Set([...i.reasons,...reasons,...ambiguities.map(p=>p.reason)])]
+       i.reasons=[...new Set([...i.reasons,...reasons])]
+       i.originals=originals
      }
-     if(isMerged)i.originals=originals
      i.prior=this.ranges.some(r=>r.edited&&overlap(i,r))||
        this.items.some(r=>r.action!=='pending'&&overlap(i,r))
    }
    const retained=this.items.filter(i=>i.source==='warning'||!offered.some(x=>inside(i,x)))
    this.items=[...offered,...retained]
-   this.history.push(['reply',rows])
-   this.version++
- }
- edit(range,reading){
-   this.#applyEdit(range,reading)
-   this.history.push(['edit',range.line,range.start,range.end,range.word,reading])
+   return {appliedCount:offered.length,skipped}
  }
  #splitBaseline(item,next){
    const chars=Array.from(this.doc.text[item.line])
@@ -121,7 +82,7 @@ export class Session{
        if(r.line<item.line||r.line===item.line&&r.end<=a)continue
        if(r.line>item.line||r.start>=b)break
        if(r.start>at)before+=composeKana(chars.slice(at,r.start).join(''))
-       before+=r.reading??(r.digits?r.word:'?')
+       before+=r.reading??(r.digits?r.word:r.edited?'-':'?')
        at=r.end
      }
      if(at<b)before+=composeKana(chars.slice(at,b).join(''))
@@ -133,7 +94,7 @@ export class Session{
    }
    return parts
  }
- #applyEdit(range,reading){
+ edit(range,reading){
    const {line,start,end,word}=range
    const next={line,start,end,word,reading,edited:true}
    check(reading===null||typeof reading==='string','reading')
@@ -162,11 +123,9 @@ export class Session{
      if(item.action==='pending'&&inside(item,next))item.action=reading===null?'omit':'custom:'+reading
      else if(item.action==='pending'&&overlap(item,next))item.prior=true
    }
-   this.version++
  }
  choose(item,action){
    check(this.items.includes(item)&&item.action==='pending','pending')
-   const record=['choose',this.items.indexOf(item),target(item),action]
    if(item.source==='warning')check(action==='ack')
    else if(action==='keep'&&item.originals){
      this.items.splice(this.items.indexOf(item),1,...item.originals)
@@ -175,18 +134,24 @@ export class Session{
      const reading=action.startsWith('custom:')?action.slice(7):action==='omit'?null:item.row[3]
      const tail=composeKana(item.tail||'')
      if(reading&&tail)check(reading.endsWith(tail)&&reading.length>tail.length,'ending')
-     this.#applyEdit({...item,word:item.row[2]},reading)
+     this.edit({...item,word:item.row[2]},reading)
      delete item.originals
    }
    item.action=action
-   this.history.push(record)
-   this.version++
+ }
+ acceptRemaining(){
+   let limit=this.items.length+this.ranges.length+64
+   for(;;){
+     const next=this.items.find(i=>i.action==='pending')
+     if(!next)break
+     check(--limit>=0,'loop')
+     this.choose(next,next.source==='warning'?'ack':'keep')
+   }
  }
  batch(){
    for(const i of this.batchable)this.choose(i,'use')
  }
  output(){
-   check(!this.remaining,'pending')
    return applyEdits(this.doc,this.ranges.filter(r=>r.edited||(!r.owned&&r.reading!==null)))
  }
 }

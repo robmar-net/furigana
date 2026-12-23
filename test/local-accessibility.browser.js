@@ -88,6 +88,16 @@ for(const type of [chromium,webkit]){
      }
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width)
    }
+   // 320px で #preview 上端が画面外へかかった状態でも、#queue 選択でページ位置が戻らないことを確認する。
+   await page.evaluate(()=>{const top=document.getElementById('preview').getBoundingClientRect().top;scrollTo(0,Math.round(scrollY+top+80))})
+   for(const index of [58,0]){
+     const y=await page.evaluate(()=>scrollY)
+     assert(y>0)
+     await el('queue').selectOption({index})
+     await visibleWord(index+':0')
+     assert.equal(await focused(),'queue')
+     assert.equal(await page.evaluate(()=>scrollY),y)
+   }
    await page.setViewportSize({width:1100,height:850})
    await el('queue').selectOption({index:58})
    await el('pending').press('Enter')

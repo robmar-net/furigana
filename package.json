@@ -6,7 +6,7 @@
   "author": "robmar / Robert Maron",
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "build": "node src/local/build.js",

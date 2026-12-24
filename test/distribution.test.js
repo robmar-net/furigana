@@ -44,7 +44,7 @@ test('ライセンス、マニフェスト、旧版ファイルの削除を確�
  assert.equal(pkg.version,'0.4.0')
  assert.equal(pkg.version,lock.version)
  assert.equal(pkg.version,lock.packages[''].version)
- assert.equal(pkg.engines?.node,'>=22.13.0')
+ assert.equal(pkg.engines?.node,'^22.13.0 || >=24')
  assert.deepEqual(Object.keys(pkg.dependencies).sort(),['@patdx/kuromoji','fflate','parse5'])
  const prodPackages=Object.entries(lock.packages).filter(([k,v])=>k&&!v.dev).map(([k])=>k).sort()
  assert.deepEqual(prodPackages,['node_modules/@patdx/kuromoji','node_modules/entities','node_modules/fflate','node_modules/parse5'])

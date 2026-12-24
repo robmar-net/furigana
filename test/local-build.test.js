@@ -167,7 +167,7 @@ test('CLI の --out 指定で furigana.html と SHA256SUMS だけを生成し、
    assert(!text.includes('UniDic'))
    assert(!text.includes('lindera-wasm'))
    assert(!/<dialog\b/i.test(text))
-   assert(text.includes('<small id="version">v0.4.0</small>'))
+   assert(text.includes('<small id="version">v0.4.1</small>'))
    assert(text.includes('autocomplete="off"'))
    assert.throws(()=>execFileSync(process.execPath,['src/local/build.js','--unknown'],{stdio:'pipe'}))
  }finally{

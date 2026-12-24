@@ -15,7 +15,7 @@ export const messages={
  skipPreview:['未確認の項目へ移動','Skip to pending items'],
  beforeReading:['元の読みは{reading}。','Current reading is {reading}.'],
  proposedReading:['提案の読みは{reading}。','Suggested reading is {reading}.'],
- reviewInfo:['語を選んで読みを直せます。自動の読みには誤りもあります。','Choose a word to change its reading. Automatic readings can be wrong.'],
+ reviewInfo:['語を選んで読みを直せます。複数の読みがある一般語や固有名詞は要確認に出ないため、プレビューか AI で確認してください。','Choose any word to change its reading. Words with multiple readings and proper nouns are not flagged offline—check the preview or use AI.'],
  preview:['プレビュー','Preview'],check:['確認する箇所','Review queue'],
  guardBadge:['保護された通常の読みへの変更提案（一括採用の対象外）','Proposed change to a guarded ordinary reading (excluded from batch)'],
  reading:['読み（ひらがな）','Reading in hiragana'],accept:['提案を使う','Accept'],ack:['確認しました','Acknowledge'],save:['読みを保存','Save reading'],keep:['そのまま','Keep current'],omit:['この読みを外す','Omit here'],

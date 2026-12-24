@@ -12,8 +12,8 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 **Choose English → Try a sample → Add furigana.** The MeCab-IPADIC dictionary is built in (0 MB WebAssembly, 4 production npm packages) in a single-screen, modal-free editor. You can try it without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)
 
-1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode. Select the matching format. To explore safely, choose **Try a sample**.
-2. Select **Add furigana**. Click any word in the preview on the same screen to change or omit its reading in hiragana. Resolve flagged items or optionally copy the prompt from the clipboard to ask your preferred AI chat about context-dependent readings and proper nouns (a TXT download is also available for long posts).
+1. Choose **English**. Keep the original article. Paste its source from **HTML編集** in Hatena’s visual mode or **編集** in Markdown or はてな記法 mode (the format switches automatically when Markdown or Hatena markers are detected, or you can pick it manually). To explore safely, choose **Try a sample**.
+2. Select **Add furigana**. Only unknown readings, numbers or counters, and words after manual ruby are flagged automatically — everyday words with multiple readings (such as 市場, 上手, 角, 空 or 方) and proper nouns receive the dictionary’s default reading without a warning. Read through the preview (click any word to change or omit its reading in hiragana) or copy the optional AI prompt from the clipboard to check context-dependent readings (a TXT download is also available for long posts).
 3. The result area below is directly editable and can be exported at any time with **Copy result**. Paste back into the same editing tab, check the preview and save. Keep the original until you reopen the post and check the markup.
 
 To strip generated annotations later, paste the current source and choose **Remove generated**. Only recognized `furigana-auto` readings belong to the tool; manual ruby and annotations without that class stay intact.

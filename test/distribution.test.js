@@ -41,7 +41,7 @@ function jobSection(yml,name){
 test('ライセンス、マニフェスト、旧版ファイルの削除を確認する',()=>{
  assert.equal(pkg.license,'MIT')
  assert(text('LICENSE').includes('2026 robmar / Robert Maron'))
- assert.equal(pkg.version,'0.4.0')
+ assert.equal(pkg.version,'0.4.1')
  assert.equal(pkg.version,lock.version)
  assert.equal(pkg.version,lock.packages[''].version)
  assert.equal(pkg.engines?.node,'^22.13.0 || >=24')

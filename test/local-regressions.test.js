@@ -9,6 +9,7 @@ import {analyzeText} from '../src/analysis-core.js'
 import {review} from '../src/review.js'
 import {Session} from '../src/local/session.js'
 import {pack,writeEditor} from '../src/local/build.js'
+import {analyze} from './node-analyze.js'
 
 test('記法モードで見出し・強調・リンク本文を残し、インラインコード内のタグを保護する',()=>{
  const raw='# 見出し\n**雨**と[駅](https://example.com)と`<pre>`の続き\n'
@@ -138,5 +139,17 @@ test('pack が危険な閉じタグや外部 URL を拒み、writeEditor が pre
    assert.deepEqual(await readdir(dir),['furigana.html'])
  }finally{
    await rm(dir,{recursive:true,force:true})
+ }
+})
+
+test('はてな記法の見出し・リスト・脱出星印で先頭漢字「雨」が「あめ」と読まれる',async()=>{
+ for(const raw of ['*雨の駅','**雨の駅','***雨の駅','*t1234*雨の駅','*[日記]雨の駅','-雨の駅','+雨の駅','\\*雨の駅']){
+   const doc=parseSource(raw,'notation')
+   const analysis=await analyze(doc.text,doc.locked)
+   const session=new Session(doc,analysis)
+   const out=session.output()
+   assert(out.includes('<ruby class="furigana-auto">雨<rt>あめ</rt></ruby>'),raw+' -> '+out)
+   assert(!out.includes('日記<rt>'),raw+' -> '+out)
+   assert.equal(removeGenerated(parseSource(out,'notation')),raw)
  }
 })

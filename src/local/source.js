@@ -161,7 +161,48 @@ export function hatenaView(raw,ranges=[]){
 }
 
 const structuralLine=/^(?: {0,3}(?:[-*_][ \t]*){3,}|\|?(?:[ \t]*:?-{2,}:?[ \t]*\|)+[ \t]*:?-{2,}:?[ \t]*\|?[ \t]*| {0,3}\[[^\]]+\]:[ \t]+\S.*)$/
-const linePrefix=/^(?: {0,3}>[ \t]?)*(?: {0,3}(?:#{1,6}[ \t]+|(?:[-+*]|\d+[.)])[ \t]+))?/
+const hatenaHead=/^\*{1,3}(?!\*)(?:[a-z0-9_-]+\*)?(?:\[[^\]\r\n]+\](?!\())*[ \t]*/i
+const hatenaList=/^[-+]{1,3}(?![0-9０-９-+>])[ \t]*/
+const mdPrefix=/^(?: {0,3}>[ \t]?)*(?: {0,3}(?:#{1,6}[ \t]+|(?:[-+*]|\d+[.)])[ \t]+))?/
+const inlineCode=/(`+)[^\r\n]*?\1/y
+
+// インラインコードとバックスラッシュ脱出（\< や \` など）を線形時間で空白化する。
+function maskCodeAndEscapes(view,index,ranges){
+ if(!view.includes('`')&&!view.includes('\\'))return view
+ const parts=[]
+ let outPos=0,i=0,noMoreTicks=false
+ while(i<view.length){
+   const ch=view[i]
+   if(ch==='\\'){
+     const next=view[i+1]
+     if(next==='\\'){i+=2;continue}
+     if(next==='<'||next==='`'||next==='['||next===']'||next==='*'){
+       parts.push(view.slice(outPos,i),'  ')
+       ranges.push([index+i,index+i+2])
+       outPos=i+=2
+       continue
+     }
+     i++
+     continue
+   }
+   if(ch==='`'&&!noMoreTicks){
+     if(view.indexOf('`',i+1)===-1){noMoreTicks=true;i++;continue}
+     inlineCode.lastIndex=i
+     const m=inlineCode.exec(view)
+     if(m){
+       const close=i+m[0].length
+       parts.push(view.slice(outPos,i),' '.repeat(m[0].length))
+       ranges.push([index+i,index+close])
+       outPos=i=close
+       continue
+     }
+     while(view[i]==='`')i++
+     continue
+   }
+   i++
+ }
+ return parts.length?parts.join('')+view.slice(outPos):view
+}
 
 function maskLinks(view,index,tags,ranges,image){
  if(!view.includes('](')||!view.includes(')'))return view
@@ -227,12 +268,9 @@ export function notationView(raw,ranges=[]){
      view=view.slice(0,from)+' '.repeat(to-from)+view.slice(to)
      ranges.push(num?[index+from,index+to,num]:[index+from,index+to])
    }
-   const prefix=line.match(linePrefix)?.[0]
+   const prefix=(line.match(hatenaHead)?.[0]||line.match(hatenaList)?.[0]||line.match(mdPrefix)?.[0])||''
    if(prefix)mask(0,prefix.length)
-   if(view.includes('`'))view=view.replace(/(`+)[^\r\n]*?\1/g,(value,_,offset)=>{
-     ranges.push([index+offset,index+offset+value.length])
-     return ' '.repeat(value.length)
-   })
+   view=maskCodeAndEscapes(view,index,ranges)
    let tags=htmlTags(view)
    const before=view
    view=maskMacros(view,index,tags,ranges,true)
@@ -267,14 +305,51 @@ export function notationView(raw,ranges=[]){
  return out
 }
 
-const notationSigns=[
+const strongNotationSigns=[
  /^ {0,3}(?:`{3,}[^`\r\n]*|~{3,}[^~\r\n]*)$/m,
  /^[ \t]*>\|(?:[a-z0-9_+#.-]*\|)?[ \t]*$/im,
- /\[f:id:[\w-]+:/,
- /^ {0,3}#{1,6}[ \t]+\S/m
+ /^ {0,3}#{1,6}[ \t]+\S/m,
+ /^\*{1,3}(?!\*)(?:[a-z0-9_-]+\*)?(?:\[[^\]\r\n]+\](?!\())*[^\s*]/im
 ]
+const htmlCodeOpen=/<(?:!|(pre|code|script|style|textarea)(?=[\s/>]))/gi
+const htmlBlockTag=/<(?:p|div|article|section|blockquote|ul|ol|table|h[1-6])(?=[\s/>])/i
 const texStart=/\[tex:/gi
 const mdLinkMid=/\]\(https?:\/\//gi
+
+// HTML のコード要素・スクリプト・コメント内にある記号を記法と誤認しないよう空白に置き換える（禁止並びを避けて -- を分ける）。
+function stripHtmlCode(raw){
+ if(!raw.includes('<'))return raw
+ htmlCodeOpen.lastIndex=0
+ const parts=[]
+ let outPos=0,m
+ while((m=htmlCodeOpen.exec(raw))){
+   const start=m.index,tag=m[1]?.toLowerCase()
+   let end=-1
+   if(!tag){
+     if(!raw.startsWith('--',start+2))continue
+     if(raw[start+4]==='>')end=start+5
+     else if(raw.startsWith('->',start+4))end=start+6
+     else{
+       const c=raw.indexOf('--'+'>',start+4)
+       end=c===-1?raw.length:c+3
+     }
+   }else{
+     const gt=raw.indexOf('>',start+tag.length+1)
+     if(gt===-1)break
+     const closeRe=new RegExp('</'+tag+'(?=[\\s>])','gi')
+     closeRe.lastIndex=gt+1
+     const cm=closeRe.exec(raw)
+     if(!cm)end=raw.length
+     else{
+       const cgt=raw.indexOf('>',cm.index+tag.length+2)
+       end=cgt===-1?raw.length:cgt+1
+     }
+   }
+   parts.push(raw.slice(outPos,start),' ')
+   outPos=htmlCodeOpen.lastIndex=end
+ }
+ return parts.length?parts.join('')+raw.slice(outPos):raw
+}
 function hasTex(raw){
  texStart.lastIndex=0
  let m
@@ -309,7 +384,10 @@ function hasMdLink(raw){
  return false
 }
 export function detectNotation(raw){
- return typeof raw==='string'&&!!raw&&(notationSigns.some(re=>re.test(raw))||hasTex(raw)||hasMdLink(raw))
+ if(typeof raw!=='string'||!raw)return false
+ const clean=stripHtmlCode(raw)
+ if(strongNotationSigns.some(re=>re.test(clean))||hasMdLink(clean))return true
+ return !htmlBlockTag.test(clean)&&(/\[f:id:[\w-]+:/.test(clean)||hasTex(clean))
 }
 
 function ownedRuby(node){

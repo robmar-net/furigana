@@ -21,7 +21,7 @@ const confirmBars={
 
 // textarea は改行を LF に変換するため、手編集されるまでは元の改行を含む出力を別に保つ。
 let resultText='',resultDirty=false,hasUnexportedChanges=false
-let language='ja',session=null,selected=null,original=null,workingFile=null
+let language='ja',session=null,selected=null,original=null,workingFile=null,modeLocked=false
 let engine=null,workerUrl=null,isBusy=false,ticket=0,sourceTicket=0,progress='ipadic'
 const aiState={epoch:0,seq:0,applying:false,preparing:false,transfer:null,identity:null,report:null}
 let statusState={key:'',args:null,error:false},statusSeq=0,confirmState=null,currentOmissions=[]
@@ -202,16 +202,22 @@ function analyze(doc,id,ready){
  busy(true);progress='ipadic';set('progress',t(progress));run(doc,id,ready)
 }
 
-function place(text,mode){workingFile=text;el('source').value=text;el('mode').value=mode;status();sourceInfo()}
-function offerSource(text,mode,returnEl){
+function place(text,mode,lock=false){modeLocked=lock;workingFile=text;el('source').value=text;el('mode').value=mode;status();sourceInfo()}
+function offerSource(text,mode,returnEl,lock=false){
  const current=sourceText()
- if(current&&(current!==text||value('mode')!==mode))openConfirm('replace',['replaceSource','replaceSourceInfo'],()=>place(text,mode),returnEl)
- else place(text,mode)
+ if(current&&(current!==text||value('mode')!==mode))openConfirm('replace',['replaceSource','replaceSourceInfo'],()=>place(text,mode,lock),returnEl)
+ else place(text,mode,lock)
 }
 const dropSourceConfirm=()=>{if(confirmState?.kind==='remove'||confirmState?.kind==='replace')closeConfirms()}
-el('source').oninput=()=>{workingFile=null;sourceTicket++;dropSourceConfirm();sourceInfo()}
-el('mode').onchange=()=>{sourceTicket++;dropSourceConfirm();sourceInfo()}
-click('switchNotation',()=>{sourceTicket++;dropSourceConfirm();el('mode').value='notation';sourceInfo();el('mode').focus()})
+el('source').oninput=()=>{
+ workingFile=null;sourceTicket++;dropSourceConfirm()
+ const raw=value('source')
+ if(!raw.trim())modeLocked=false
+ if(!modeLocked)el('mode').value=detectNotation(raw)?'notation':'html'
+ sourceInfo()
+}
+el('mode').onchange=()=>{modeLocked=true;sourceTicket++;dropSourceConfirm();sourceInfo()}
+click('switchNotation',()=>{modeLocked=true;sourceTicket++;dropSourceConfirm();el('mode').value='notation';sourceInfo();el('mode').focus()})
 click('example',()=>{sourceTicket++;offerSource('<p>春の海を見に、駅から歩いた。</p>\n<p>四月八日、<ruby>澪<rt>みお</rt></ruby>は東京の日本橋を渡った。</p>','html',el('example'))})
 click('openFile',()=>el('file').click())
 el('file').onchange=async()=>{
@@ -221,8 +227,9 @@ el('file').onchange=async()=>{
  try{
    const text=await sourceFile(file)
    if(id!==sourceTicket)return
-   const notation=/\.md$/i.test(file.name)||(/\.txt$/i.test(file.name)&&value('mode')==='notation')
-   offerSource(text,notation?'notation':'html',el('openFile'))
+   const isMd=/\.md$/i.test(file.name),isHtml=/\.html?$/i.test(file.name)
+   const notation=isMd||(!isHtml&&(modeLocked?value('mode')==='notation':detectNotation(text)))
+   offerSource(text,notation?'notation':'html',el('openFile'),isMd||isHtml?false:modeLocked)
  }catch(e){if(id===sourceTicket)status(e.message==='size'?'size':'badSource',null,true)}
 }
 

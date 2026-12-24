@@ -191,6 +191,11 @@ test('detectNotation が記法だけを線形時間で判定し、通常の HTML
    '[f:id:user:20260101000000p:plain]',
    '[tex:x^2]',
    '# 見出し',
+   '*雨の駅',
+   '**雨の駅',
+   '*t1234*雨の駅',
+   '*[日記]雨の駅',
+   '<div>メモ</div>\n```js\nconst 駅 = 1;\n```',
    '本文 [リンク](https://example.com) 続き'
  ])assert.equal(detectNotation(yes),true,yes)
  for(const no of [
@@ -199,6 +204,11 @@ test('detectNotation が記法だけを線形時間で判定し、通常の HTML
    undefined,
    '<p>東京の駅です。</p>',
    '<a href="https://example.com">東京</a>',
+   '<p>本文</p>\n<pre><code>\n# 設定ファイル\n```js\nconst x=1\n```\n</code></pre>',
+   '<p><!-- # 見出し --></p>',
+   '<p><code>x</code>*強調*</p>',
+   '<p>式は [tex:x^2+1] です。</p>',
+   '<p>[f:id:user:20260101000000p:plain] 駅</p>',
    '今日は雨が降った。[注] 参照。- 項目 *強調*'
  ])assert.equal(detectNotation(no),false,String(no))
  const start=performance.now()
@@ -358,4 +368,33 @@ test('parseSource が未対応の passage モードを range として拒否す�
  assert.throws(()=>parseSource('a','passage'),{message:'range'})
  assert.throws(()=>parseSource('a','other'),{message:'range'})
  assert.throws(()=>parseSource(null,'html'),{message:'range'})
+})
+
+test('はてな見出し・箇条書きおよびバックスラッシュ脱出タグの後続行を保護して往復を保つ',()=>{
+ for(const [raw,expected] of [
+   ['*雨の駅',['雨の駅']],
+   ['**雨の駅',['雨の駅']],
+   ['***雨の駅',['雨の駅']],
+   ['*t1234*雨の駅',['雨の駅']],
+   ['*[日記][旅]雨の駅',['雨の駅']],
+   ['*[東京](https://example.com)*',['東京','*']],
+   ['-雨の駅',['雨の駅']],
+   ['--雨の駅',['雨の駅']],
+   ['+雨の駅',['雨の駅']],
+   ['-10度の雨',['-10度の雨']]
+ ])assert.deepEqual(parseSource(raw,'notation').text,expected,raw)
+ for(const escaped of ['\\<textarea>','\\<script>','\\<style>','\\<!--','記号 \\` と `<textarea>` の説明']){
+   const raw=['一段目の東京',escaped+' 二段目の大阪','三段目の京都','四段目の奈良'].join('\n')
+   const doc=parseSource(raw,'notation')
+   const joined=doc.text.join(' ')
+   for(const city of ['東京','大阪','京都','奈良'])assert(joined.includes(city),escaped+' '+city)
+   assert.deepEqual(doc.omissions,[])
+   const idx=doc.lines.findIndex(l=>l.text.includes('奈良'))
+   const start=Array.from(doc.lines[idx].text.slice(0,doc.lines[idx].text.indexOf('奈良'))).length
+   const marked=applyEdits(doc,[{line:idx,start,end:start+2,word:'奈良',reading:'なら'}])
+   assert(marked.includes(escaped))
+   assert.equal(removeGenerated(parseSource(marked,'notation')),raw)
+ }
+ // 二重バックスラッシュ直後の実タグは通常どおり保護要素として扱う。
+ assert.deepEqual(parseSource('\\\\<textarea>秘密</textarea>駅','notation').text,['\\\\','駅'])
 })

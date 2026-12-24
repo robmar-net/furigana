@@ -60,7 +60,7 @@ const worker=`self.onmessage=({data})=>{
 const path=join(dir,'fixture.html')
 const awaitedCSS=await load('editor.css')
 const html=template
- .replace('/*VERSION*/','v0.4.0')
+ .replace('/*VERSION*/','v0.4.1')
  .replace('/*STYLE*/',()=>awaitedCSS)
  .replace('/*NOTICES*/','sample notices')
  .replace('/*TOGGLE*/','/* toggle */')
@@ -159,7 +159,7 @@ try{
 
  // 1. 初期画面・0 <dialog>・常設 #status と statusSeq・フッター <details>
  assert.equal(await page.locator('dialog').count(),0)
- assert.equal(await el('version').innerText(),'v0.4.0')
+ assert.equal(await el('version').innerText(),'v0.4.1')
  assert.deepEqual(await el('mode').locator('option').evaluateAll(list=>list.map(o=>o.value)),['html','notation'])
  assert.equal(await el('status').evaluate(e=>getComputedStyle(e).display!=='none'),true)
  assert.equal(await statusText(),'')
@@ -186,10 +186,27 @@ try{
  await click('ja')
  assert.match(await statusText(),/本文を入力/)
 
- // 2. 記法自動検知（#notationHint）、保護行・単一 #skippedDetails、ファイル競合とインライン #replaceConfirm
- await el('source').fill('<p>駅</p>')
+ // 2. 記法の自動選択（Option A）と手動 HTML 固定時の #notationHint、保護行・単一 #skippedDetails、ファイル競合
+ await el('source').fill('<p>駅</p>\n<pre><code>\n# 設定\n</code></pre>')
+ assert.equal(await el('mode').inputValue(),'html')
  assert(await el('notationHint').isHidden())
+ await el('source').fill('*雨の駅')
+ assert.equal(await el('mode').inputValue(),'notation')
+ assert(await el('notationHint').isHidden())
+ await el('source').fill('<p>駅</p>')
+ assert.equal(await el('mode').inputValue(),'html')
+ // 例文読み込み後でも手動で mode を固定していなければ記法貼り付けで自動選択される。
+ await click('example')
+ await click('confirmReplace')
+ assert.equal(await el('mode').inputValue(),'html')
  await el('source').fill('駅\n# 見出し')
+ assert.equal(await el('mode').inputValue(),'notation')
+ assert(await el('notationHint').isHidden())
+ // 手動で HTML に切り替えた場合は選択を尊重し、#notationHint で案内する。
+ await el('mode').selectOption('html')
+ assert(await el('notationHint').isVisible())
+ await el('source').fill('駅\n```js\nconst 秘密 = 1;\n```')
+ assert.equal(await el('mode').inputValue(),'html')
  assert(await el('notationHint').isVisible())
  await click('en')
  assert.match(await el('notationHint').innerText(),/Markdown|Hatena/i)
@@ -197,6 +214,11 @@ try{
  assert.equal(await el('mode').inputValue(),'notation')
  assert(await el('notationHint').isHidden())
  assert.equal(await focused(),'mode')
+ // .txt ファイルでも未固定時は記法を自動判定する。
+ await el('source').fill('')
+ await el('file').setInputFiles({name:'hatena.txt',mimeType:'text/plain',buffer:Buffer.from('*雨の駅\n>|\n秘密\n|<')})
+ await page.waitForFunction(()=>document.getElementById('source').value.includes('*雨の駅'))
+ assert.equal(await el('mode').inputValue(),'notation')
 
  // インデントコードとスーパーpre・はてな記法の保護と単一 #skippedDetails（main 直下）
  await el('source').fill('    秘密\n[f:id:sample:20260101000000j:plain:alt=<html>秘密]駅\n>|\n# 秘密\n|<')

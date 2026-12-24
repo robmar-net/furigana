@@ -53,7 +53,7 @@ git push origin vX.Y.Z
 4. After the workflow succeeds, open [GitHub Pages](https://robmar-net.github.io/furigana/) in a fresh tab to check the version label, then run the manual verification below in an empty directory (substituting the released tag). Also verify the sample, pasted source, direct result editing and result copy on desktop and phone.
 
 ```sh
-tag=v0.4.0
+tag=v0.4.1
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

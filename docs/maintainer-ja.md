@@ -53,7 +53,7 @@ git push origin vX.Y.Z
 4. 完了後、新しいタブで [GitHub Pages](https://robmar-net.github.io/furigana/) を開いて版番号を確認し、空のフォルダーで次のコマンド（`tag` を公開版に差し替え）を実行して完全一致を確かめます。パソコンとスマートフォンで例文、原稿貼り付け、結果欄の直接編集、結果コピーも確認します。
 
 ```sh
-tag=v0.4.0
+tag=v0.4.1
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

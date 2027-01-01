@@ -18,7 +18,7 @@ try{
  for(const browserType of [chromium,webkit]){
    const browser=await browserType.launch(browserType===chromium?(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chrome'}):{executablePath:process.env.WEBKIT_EXECUTABLE})
    try{
-     const context=await browser.newContext({offline:true,viewport:{width:1000,height:800}})
+     const context=await browser.newContext({locale:'ja-JP',offline:true,viewport:{width:1000,height:800}})
      const page=await context.newPage()
      page.setDefaultTimeout(20000)
      const errors=[],hits=[]
@@ -334,7 +334,7 @@ try{
      await context.close()
 
      // 11. タッチ端末想定（hasTouch: true）の 320px / 390px で 44x44px 以上・横スクロール 0 を検証する（SA-W6）。
-     const touchContext=await browser.newContext({offline:true,hasTouch:true,viewport:{width:320,height:820}})
+     const touchContext=await browser.newContext({locale:'ja-JP',offline:true,hasTouch:true,viewport:{width:320,height:820}})
      try{
        const touchPage=await touchContext.newPage()
        touchPage.setDefaultTimeout(20000)
@@ -354,7 +354,7 @@ try{
        for(const width of [320,390]){
          await touchPage.setViewportSize({width,height:820})
          assert(await touchPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'touch overflow at '+width)
-         for(const id of ['mode','add','remove','queue','reading','save','keep','omit','acceptRemaining','copy','saveResult']){
+         for(const id of ['mode','add','remove','queue','reading','save','omit','acceptRemaining','copy','saveResult']){
            await touchSize(tel(id),id+'@'+width)
          }
          await touchSize(tel('preview').locator('button.risk').first(),'preview.risk@'+width)

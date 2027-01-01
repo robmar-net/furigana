@@ -106,7 +106,7 @@
     .proof b { color: var(--muted); font-size: .8rem; display: block; margin-bottom: .45rem }
     .proof p { font: 500 clamp(.98rem, 4vw, 1.25rem)/2.3 var(--mincho) }
     .proof + .proof { border-top: var(--rule) }
-    .correction rt { color: var(--gold) }
+    .correction rt, rt .correction { color: var(--gold) }
     .choices, .interactive, .alternate { display: none }
     .original { margin-top: .8rem; border-top: var(--rule); padding-top: .6rem }
     .original span { display: block; color: var(--ink); font-size: .98rem; -webkit-user-select: all; user-select: all }
@@ -114,8 +114,8 @@
       @media screen {
         .choices { display: block; margin-top: .9rem }
         .choices fieldset { margin: 0; padding: 0; min-width: 0; border: 0 }
-        .choices fieldset + fieldset { margin-top: .5rem; border-top: var(--rule); padding-top: .45rem }
-        .choices legend { padding: 0 .6rem 0 0; font-size: .85rem; color: var(--olive); font-weight: bold }
+        .choices fieldset + fieldset { margin-top: .5rem }
+        .choices legend { padding: 0; font-size: .85rem; color: var(--olive); font-weight: bold }
         .choices label { gap: .45em; padding-right: .9rem; cursor: pointer }
         .choices input { margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--olive) }
         .interactive { display: inline }
@@ -175,7 +175,7 @@
       @page { size: A4; margin: 11mm }
       html { background: white; font-size: 9.25pt }
       body { padding: 0; line-height: 1.55 }
-      nav, .skip, .index, .switch, .links, .original, .aside a { display: none }
+      nav, footer, .skip, .index, .switch, .links, .original, .aside a { display: none }
       .hero, .spread { grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start }
       .hero { align-items: center; padding: .6rem 0 }
       #reading .spread { grid-template-columns: 1.65fr 1fr }
@@ -196,7 +196,7 @@
       .ending p { font-size: 1.15rem }
       .chapter h2 { font-size: 1.8rem }
       .deck { margin-bottom: .85rem }
-      .hero, .chapter, .overview, figure, footer { break-inside: avoid }
+      .hero, .chapter, .overview, figure { break-inside: avoid }
       * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
     }
   </style>
@@ -238,7 +238,7 @@
       </div>
       <figure>
         <div class="cover">
-          <img src="monaka.webp" width="1344" height="757" alt="会議が続く窓辺のテーブル。手前にはお茶と、あんこの詰まった最中が半分に割ってある。">
+          <img src="monaka.webp" width="1344" height="757" alt="会議が続く窓辺のテーブル。手前にはお茶と、二つに割った最中。割れ目からあんこがのぞいている。">
           <div class="readings">
             <div><b>辞書のまま</b><p><ruby>最中<rt>さいちゅう</rt></ruby>を食べた。</p></div>
             <div><b>書き手の読み</b><p><ruby>最中<rt>もなか</rt></ruby>を食べた。</p></div>
@@ -269,7 +269,7 @@
     <section class="chapter" id="reading">
       <p class="eyebrow">01　辞書と文脈</p>
       <h2><span>未確認、ゼロ件。</span><span>おや？</span></h2>
-      <p class="deck">冒頭の一文を貼り付けて「ふりがなを付ける」を押す。直してほしいところは、確認の一覧に出てきません。</p>
+      <p class="deck">「ふりがなを付ける」を押すと、読みを確かめてほしい語が「確認する箇所」欄に並びます。ところが、冒頭の一文を試すと、「未確認の項目はありません。」</p>
       <div class="spread">
         <div class="copy">
           <h3>辞書には、ちゃんと答えがある</h3>
@@ -278,7 +278,7 @@
           <h3>一覧に載るには、理由が要る</h3>
           <p>読みが見つからない。数や助数詞が絡む。手で振ったルビのすぐあとに語が続く。そんなときには立ち止まります。読み方がいくつもある、というだけでは素通りです。</p>
           <p>「あんこの入った最中を食べる」と、あんこまで書いてみました。それでも「さいちゅう」。</p>
-          <p>私たちのテストでは、日常の言葉を使った短い文を二十例用意して、一文につき一語の読みを調べました。辞書の読みが合っていたのは十二例。残りの八例は、一つも確認の一覧に出てきませんでした。</p>
+          <p>「最中」や「市場」のように、文脈で読みが変わる語を中心に、短い文を二十例用意しました。一文につき一語を調べたところ、辞書の読みが合っていたのは十二例。残りの八例は、一つも確認の一覧に出てきませんでした。</p>
           <h3>お菓子を取り戻す</h3>
           <p>一覧が空でも、プレビューから読みを直せます。冒頭の文に戻って、二つ目の「最中」を選び、「もなか」と入力して「読みを確定」を押します。これでようやく、お茶請けが出てきました。</p>
         </div>
@@ -290,7 +290,7 @@
           </div>
           <div class="proof">
             <b><span class="interactive">あなたの読み</span><span class="static">二つ目を「もなか」に直したあと</span></b>
-            <p aria-live="polite" aria-atomic="true"><span class="phrase"><ruby>会議<rt>かいぎ</rt></ruby>の<ruby class="first">最中<rt><span class="default">さいちゅう</span><span class="alternate">さなか</span></rt></ruby>に、</span><span class="phrase"><ruby class="second correction">最中<rt><span class="default">もなか</span><span class="alternate">さいちゅう</span></rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</span></p>
+            <p aria-live="polite" aria-atomic="true"><span class="phrase"><ruby>会議<rt>かいぎ</rt></ruby>の<ruby class="first">最中<rt><span class="default">さいちゅう</span><span class="alternate correction">さなか</span></rt></ruby>に、</span><span class="phrase"><ruby class="second">最中<rt><span class="default correction">もなか</span><span class="alternate">さいちゅう</span></rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</span></p>
           </div>
           <div class="choices">
             <fieldset>
@@ -321,7 +321,7 @@
           <p>赤鉛筆なら、二つ目の「最中」を丸で囲めば済みます。画面でその丸に当たるのが、どの行の、どこからどこまでかという記録です。そこに今も「最中」と書いてあるかを確かめてから、ルビを差し込みます。</p>
           <p>試しに、文の頭にお茶の絵文字 🍵 を一つ置きます。JavaScript で長さを調べると、この一文字が二つ分になります。そこで読みの位置は、Unicode のコードポイントで数え、原稿を切り分けるときに元の文字列の位置に戻します。</p>
           <h3>リンクをほどかずに</h3>
-          <p>「最中」を押せば、和菓子屋さんのページが開く。そんな原稿なら、リンクの文字には読みを付け、行き先の URL は残します。はてな記法の写真の指定や、コードとして見分けられた箇所もそのままです。</p>
+          <p>「最中」を押せば、和菓子屋さんのページが開く。そんな原稿なら、リンクの文字には読みを付け、行き先の URL は残します。はてな記法の写真の指定や、ツールがコードと判定した部分もそのままです。</p>
         </div>
         <figure class="plate">
           <figcaption>先頭を 0 として数えた位置（両端を含む）</figcaption>
@@ -335,7 +335,7 @@
               <tr><th scope="row">を食べた。</th><td>9 〜 13</td><td>を<ruby>食<rt>た</rt></ruby>べた。</td></tr>
             </tbody>
           </table>
-          <p class="note">例文だけを一行で入力した場合。表の「3 〜 4」は、コードでは 3 から 5 の手前まで。先頭に空白を入れずに 🍵 を足すと、二度目の「最中」は 8 から始まる。</p>
+          <p class="note">例文だけを一行で入力した場合。表の「3 〜 4」は、コードでは 3 から 5 の手前まで。先頭に 🍵 だけを足すと、JavaScript の文字列の長さは 2 増える。表では 🍵 を 1 コードポイントと数えるので、二つ目の「最中」の位置は 7 ＋ 1 で 8 になる。</p>
         </figure>
       </div>
     </section>
@@ -357,7 +357,7 @@
           <figcaption>一つのファイルの中の分担</figcaption>
           <svg class="flow" viewBox="0 0 350 280" role="img" aria-labelledby="flow-title flow-desc">
             <title id="flow-title">原稿からルビ付きの本文まで</title>
-            <desc id="flow-desc">画面で原稿から読みを付ける箇所を取り出す。ブラウザー内のワーカーが内蔵辞書で解析し、画面で読みを直す。原稿にルビを差し込んで結果を取り出す。</desc>
+            <desc id="flow-desc">編集画面で原稿から読みを付ける箇所を抽出し、ブラウザー内のワーカーが内蔵辞書で解析する。プレビューで読みを直すと、結果欄にルビ付きの原稿が表示される。</desc>
             <rect x="3" y="2" width="344" height="50" rx="6"/>
             <text x="175" y="23">編集画面</text>
             <text class="small" x="175" y="41">原稿から読みを付ける箇所を取り出す</text>
@@ -394,6 +394,9 @@
           <p>中身を確かめて、自分でコピーして、相手に渡す。ここで初めて原稿が手元を離れます。返事も自分で貼り付けます。相手に残っては困る文章なら、この往復は丸ごと省けます。</p>
           <h3>返事が来るまでの間に</h3>
           <p>お茶を一口飲んで、自分で「もなか」に気づく。先に直してしまえば、返事はもう一つ前の原稿に宛てたものです。読みを変えると確認用のコードも変わるので、遅れて届いた返事で、せっかくの校正が元に戻ることはありません。</p>
+          <h3>返事のほうが一足早かったら</h3>
+          <p>もし AI が、二つとも「もなか」に直すよう勧めてきたら。お菓子は戻っても、会議が消えてしまいます。</p>
+          <p>そこで、AI の提案をまとめて受け入れる「一括採用」でも、辞書の読みが付いて最初の一覧に載らなかった語は、そのまま残します。どちらの「最中」を直すかは、提案を見て書き手が決めます。</p>
         </div>
         <figure class="plate">
           <figcaption>返事を貼り付けたときの扱い</figcaption>
@@ -401,10 +404,10 @@
             <tbody>
               <tr><th scope="row">古い原稿への返事</th><td>確認用のコードが合わなければ、取り込まない。</td></tr>
               <tr><th scope="row">原文と違う語</th><td>その行は見送り、行番号と理由を示す。</td></tr>
-              <tr><th scope="row">二つ目の「最中」を「さいちゅう」から「もなか」に直す提案</th><td>複数の提案をまとめて受け入れる「一括採用」でも、この一語は変わりません。採用するかどうかは個別に決めます。</td></tr>
+              <tr><th scope="row">二つ目の「最中」を「もなか」に直す提案</th><td>一括採用の対象外。プレビューで二つ目の「最中」を選び、「提案を使う」を押すと、そこだけ「もなか」に変わる。</td></tr>
             </tbody>
           </table>
-          <p class="note">最後の例は、自分で「もなか」に直す前に提案が届いた場合。辞書の読みを残す仕組みがあっても、その読みが正しいとは限りません。</p>
+          <p class="note">冒頭の文では、どちらの「最中」も最初の一覧に載らない。この二語への提案だけなら、一括採用のボタンは表示されない。</p>
         </figure>
       </div>
     </section>
@@ -419,7 +422,7 @@
           <p>校正が済んだら「結果をコピー」で、元のブログの編集画面に貼り戻します。足したのは、ふつうの HTML のルビです。漢字を <code>ruby</code> で囲み、読みを <code>rt</code> に入れる。道具が足したルビには <code>furigana-auto</code> という印を付けておきます。</p>
           <p>「自動ルビを外す」で外せるのは、この印があり、HTML の構造も想定どおりのルビだけです。もともと作者が振っていた「ふるさと」は残ります。ブログ側の編集で印が消えてしまったら、誰が振ったのか分からないので、やはり残します。</p>
           <h3>読む人にも、選ぶ余地を</h3>
-          <p>はてなブログのフッタに専用のコードを入れておくと、自動ルビのある記事を個別に開いたときに、切り替えボタンが現れます。読者が隠せるのは、自動で振ったルビだけです。</p>
+          <p>はてなブログの「フッタ」に専用のコードを入れておくと、自動ルビのある記事を個別に開いたときに、切り替えボタンが現れます。読者が隠せるのは、自動で振ったルビだけです。</p>
           <p>漢字を一人で読んでみたい日もあれば、今日はもう疲れたから、全部に振っておいてほしい日もあるでしょう。</p>
         </div>
         <figure class="plate sample">

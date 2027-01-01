@@ -1,6 +1,6 @@
 # ふりがな
 
-ブログ記事にふりがなを付け、読みを一か所ずつ直して、元の編集画面に貼り戻せます。
+**まとめて振って、一語ずつ直せる。書き手のためのふりがなツール。**
 
 [English](README.en.md) · [MIT ライセンス](LICENSE)
 
@@ -8,7 +8,11 @@
 
 [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/latest)
 
-[開発ノート「会議の最中に、最中を食べた。」](https://robmar-net.github.io/furigana/how-furigana-reads/)
+「会議の最中に、最中を食べた。」なら、最初の「最中」は「さいちゅう」のまま、二つ目だけを「もなか」に直せます。
+
+校正した本文は、元のブログの編集画面に貼り戻せます。あとから自動ルビを外しても、書き手がもともと振っていたルビは残ります。
+
+[二つの「最中」を読み比べる](https://robmar-net.github.io/furigana/how-furigana-reads/#compare) · [開発ノートを読む](https://robmar-net.github.io/furigana/how-furigana-reads/)
 
 **未公開の原稿や機密情報を扱うときは、ダウンロードしたファイルの SHA-256 を確認してから開いてください。** 公開済みの文章や例文なら、オンラインで試せます。どちらも本文はブラウザー内で処理します。GitHub に伝わるのはページへのアクセスだけで、貼り付けた本文は送られません。ダウンロードしたファイルはネットワーク通信を行わず、オフラインでも開けます。オンライン版は次に開くまでに予告なく変わることがあります。
 

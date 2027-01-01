@@ -148,6 +148,8 @@ for(const type of [chromium,webkit]){
    await review('𠮷駅。')
    await jump('未確認の項目へ移動','reading')
    await el('reading').fill('よし')
+   assert(await page.getByRole('checkbox',{name:'マイ辞書にも登録'}).isVisible())
+   assert(!await el('rememberReading').isChecked())
    await key('Tab')
    assert.equal(await focused(),'save')
    await key('Enter')

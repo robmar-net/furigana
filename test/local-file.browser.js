@@ -323,6 +323,31 @@ try{
      assert.equal(await saveText('saveResult'),manualEdited)
      assert.equal(await beforeUnloadBlocked(),false)
 
+     // 辞書は単独 HTML でも使え、記事以外の語やファイル名はプロンプトにもワーカーにも渡さない。
+     await page.evaluate(()=>{
+       const post=Worker.prototype.postMessage
+       window.articleJobs=[]
+       Worker.prototype.postMessage=function(data,...rest){
+         if(data.text)window.articleJobs.push(data)
+         return post.call(this,data,...rest)
+       }
+     })
+     await click('dictSummary')
+     const dictionary='日本橋 にっぽんばし\n月森堂 つきもりどう'
+     await el('dictFile').setInputFiles({name:'town-list.txt',mimeType:'text/plain',buffer:Buffer.from(dictionary)})
+     await page.waitForFunction(()=>document.querySelector('#dictText').value.includes('月森堂'))
+     assert.equal(await saveText('downloadDict'),dictionary)
+     await addSource('大阪の日本橋。','html')
+     await click('matchApply')
+     assert.match(await result(),/にっぽんばし/)
+     const prompt=await openAi()
+     const jobs=await page.evaluate(()=>window.articleJobs)
+     assert.equal(jobs.length,1)
+     for(const value of [await result(),prompt,JSON.stringify(jobs)])assert.doesNotMatch(value,/月森堂|つきもりどう|town-list/)
+     assert(!JSON.stringify(jobs).includes('にっぽんばし'))
+     assert.equal(await saveText('saveResult'),await result())
+     assert(!await beforeUnloadBlocked())
+     if(await page.evaluate(()=>typeof indexedDB.databases==='function'))assert.deepEqual(await page.evaluate(()=>indexedDB.databases()),[])
      // 10. ブラウザ保存ゼロ・Cookie ゼロ（local-recovery.browser.js から移設、I-09）と安全なタブ閉鎖
      assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0])
      assert.deepEqual(await context.cookies(),[])

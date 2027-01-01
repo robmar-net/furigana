@@ -26,7 +26,7 @@ const forbiddenCsp=new Set(["'wasm-unsafe-eval'","'unsafe-eval'",'*'])
 
 // バンドルに含められるソースを限定し、廃止モジュールや外部パッケージの混入を防ぐ。
 export function checkInput(path){
- const local=/^(?:operator\/local\/(?:editor|messages)|src\/(?:analysis-core|offsets|review|validation|local\/(?:engine|exchange|instructions-en|instructions-ja|session|source|worker)))\.js$/
+ const local=/^(?:operator\/local\/(?:editor|messages|dictionary|dictionary-review)|src\/(?:analysis-core|offsets|review|validation|local\/(?:dictionary|dictionary-matches|engine|exchange|instructions-en|instructions-ja|session|source|worker)))\.js$/
  const library=/^node_modules\/(?:@patdx\/kuromoji|fflate|parse5|entities)\/[\w./-]+\.m?js$/
  if(path.includes('..')||(!local.test(path)&&!library.test(path)))throw Error('unexpected input '+path)
 }

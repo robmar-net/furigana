@@ -60,7 +60,7 @@ const worker=`self.onmessage=({data})=>{
 const path=join(dir,'fixture.html')
 const awaitedCSS=await load('editor.css')
 const html=template
- .replace('/*VERSION*/','v0.4.2')
+ .replace('/*VERSION*/','v0.5.0')
  .replace('/*STYLE*/',()=>awaitedCSS)
  .replace('/*NOTICES*/','sample notices')
  .replace('/*TOGGLE*/','/* toggle */')
@@ -159,7 +159,7 @@ try{
 
  // 1. 初期画面・0 <dialog>・常設 #status と statusSeq・フッター <details>
  assert.equal(await page.locator('dialog').count(),0)
- assert.equal(await el('version').innerText(),'v0.4.2')
+ assert.equal(await el('version').innerText(),'v0.5.0')
  assert.deepEqual(await el('mode').locator('option').evaluateAll(list=>list.map(o=>o.value)),['html','notation'])
  assert.equal(await el('status').evaluate(e=>getComputedStyle(e).display!=='none'),true)
  assert.equal(await statusText(),'')
@@ -308,6 +308,7 @@ try{
  // 5. 古いクロージャ r の排除（SA-C4）と漢字 Omit 後の安全な空欄プリフィル（SA-W2）
  await openSession('不明駅','html')
  await el('reading').fill('ふめい')
+ await el('rememberReading').check()
  await click('save')
  await el('preview').locator('button').nth(1).click()
  assert.equal(await el('reading').inputValue(),'えき')
@@ -741,6 +742,11 @@ try{
  await el('reading').press('Enter')
  assert.match(await el('count').innerText(),/0 \/ 1/)
  assert((await el('result').inputValue()).includes('ふめい'))
+ assert((await el('dictText').inputValue()).includes('ふめい'))
+ await click('dictSummary')
+ await click('dictDetach')
+ await click('dictYes')
+ await click('dictSummary')
 
  // 14. 解析失敗（error: 'analysis'）で正常なワーカーを破棄せず再利用する。
  await el('source').fill('遅')

@@ -44,6 +44,31 @@ The preview follows your selection. Screen-reader descriptions include surroundi
 
 A single MeCab-IPADIC dictionary cannot distinguish words whose reading depends on context or place, and **the offline editor does not flag them in the review queue**. Without the AI review step (or reading through the preview yourself), everyday words with multiple readings — such as 市場 (いちば vs しじょう), 上手 (かみて vs じょうず), 大家 (おおや vs たいか), 角 (つの or かど vs かく), 空 (から vs そら), 最中 (もなか vs さいちゅう), 方 (かた vs ほう), 行った (いった vs おこなった), 辛い (からい vs つらい) and 人気 (ひとけ vs にんき) — as well as place and personal names such as 日本橋 (にほんばし vs にっぽんばし), 三田 (みた vs さんだ) and 八幡 (やわた vs はちまん) pass through unnoticed with IPADIC’s default reading. Check them directly in the preview or run the optional AI review below.
 
+### Reuse names with My dictionary
+
+**Available from v0.5.0.** Use a verified local HTML file for private names as well as private drafts.
+
+The same spelling, 日本橋, is read にっぽんばし in Osaka and にほんばし in Tokyo. If you write about Osaka often, you can type the reading once and reuse it.
+
+1. Add furigana to 大阪の日本橋。日本橋でお茶を飲む。 Select the first 日本橋 in the preview, enter にっぽんばし, check **Also add to my dictionary** and choose **Confirm reading**.
+2. Under **Readings from my dictionary**, check the other occurrence and choose **Apply to 1 occurrence**. Copy your article before starting the next one.
+3. In the same tab, add furigana to また日本橋へ。大阪の日本橋と東京の日本橋。 Uncheck the Tokyo occurrence and choose **Apply to 2 occurrences**. Tokyo keeps にほんばし.
+
+**Before or after writing.** Open **My dictionary (optional)** under Format to enter a word and reading with **Add to dictionary**. If the editor splits 小鳥遊 into 小鳥 and 遊, select 小鳥 in the preview, choose **Extend right** to cover the full name and enter たかなし. If you forgot to register a correction, use **Readings edited in this post** by the result to choose your own changes from the review panel. Directly accepted AI suggestions and edits typed into the final HTML are excluded.
+
+**Check the count.** You see up to 12 occurrences per page. Applying a reading includes selections on every page for that word. Select uncertain matches individually, including numbers, unknown readings and names next to other kanji. Choose at most one overlapping match. You can **Skip this word** and **Review skipped occurrences** later. The review queue and AI batch actions leave dictionary proposals alone. Existing ruby and code are protected. If you need to change only part of a word, you can edit the final result directly.
+
+**Save the dictionary separately.** Choose **Download a copy of the dictionary** and check your downloads for the TXT file. If you choose **Copy dictionary**, paste it into a note before copying anything else. Closing or refreshing the tab clears the list. Next time, use **Open dictionary** to select your TXT file, or choose **Paste list**, paste the lines and select **Load this list**.
+
+```text
+日本橋 にっぽんばし
+小鳥遊 たかなし
+```
+
+Use UTF-8 text up to 1 MB and 5,000 distinct entries. Each spelling must include kanji and fit within 32 Unicode code points. Put one spelling and reading per line, separated by spaces, Japanese spaces or a tab. Include the kana ending in the reading. The editor converts katakana readings to hiragana. Each spelling has one preferred reading. If an import fails, fix the indicated lines and try again. Your active list stays intact.
+
+For another blog, check the list name and count before replacing it or choosing **Detach dictionary**. Readings already applied and the original file stay intact. An optional AI prompt includes readings applied to the article. The rest of the dictionary stays private.
+
 ### Pause and resume work
 
 The editor writes nothing to `localStorage`, `sessionStorage` or cookies and does not use separate session files. To take a break, use **Copy result** or **Download result as TXT** and save your work in a Hatena Blog draft or local text file. When you return, paste that draft back into the source field to continue, keeping a clean copy of the original article until you finish.

@@ -30,6 +30,10 @@ test('単一 HTML の不足、外部参照、閉じタグ、私的ファイル�
  assert.doesNotThrow(()=>checkInput('operator/local/editor.js'))
  assert.doesNotThrow(()=>checkInput('src/local/source.js'))
  assert.doesNotThrow(()=>checkInput('src/local/session.js'))
+ assert.doesNotThrow(()=>checkInput('operator/local/dictionary-review.js'))
+ assert.doesNotThrow(()=>checkInput('operator/local/dictionary.js'))
+ assert.doesNotThrow(()=>checkInput('src/local/dictionary-matches.js'))
+ assert.doesNotThrow(()=>checkInput('src/local/dictionary.js'))
  assert.doesNotThrow(()=>checkInput('node_modules/@patdx/kuromoji/dist/kuromoji.js'))
 })
 test('生成の失敗で前の成果物を壊さない',async()=>{
@@ -167,7 +171,7 @@ test('CLI の --out 指定で furigana.html と SHA256SUMS だけを生成し、
    assert(!text.includes('UniDic'))
    assert(!text.includes('lindera-wasm'))
    assert(!/<dialog\b/i.test(text))
-   assert(text.includes('<small id="version">v0.4.2</small>'))
+   assert(text.includes('<small id="version">v0.5.0</small>'))
    assert(text.includes('autocomplete="off"'))
    assert.throws(()=>execFileSync(process.execPath,['src/local/build.js','--unknown'],{stdio:'pipe'}))
  }finally{

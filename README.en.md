@@ -26,6 +26,8 @@ To strip generated annotations later, paste the current source and choose **Remo
 
 **Taking a break?** Copy your current result and save it as a draft in Hatena Blog. The editor keeps no browser storage or local session files; when you return, paste that draft back into the editor to continue.
 
+**My dictionary** is available from v0.5.0. Register `日本橋 にっぽんばし` once and select just the Osaka occurrences in your next post. Save a separate TXT copy before closing the tab. [Try the two-post example](docs/runbook-en.md#reuse-names-with-my-dictionary).
+
 [Author guide and recovery](docs/runbook-en.md) · [Credits and versions](docs/credits.md)
 
 ## Building the file for authors

@@ -42,7 +42,7 @@ function jobSection(yml,name){
 test('ライセンス、マニフェスト、旧版ファイルの削除を確認する',()=>{
  assert.equal(pkg.license,'MIT')
  assert(text('LICENSE').includes('2026 robmar / Robert Maron'))
- assert.equal(pkg.version,'0.4.2')
+ assert.equal(pkg.version,'0.5.0')
  assert.equal(pkg.version,lock.version)
  assert.equal(pkg.version,lock.packages[''].version)
  assert.equal(pkg.engines?.node,'^22.13.0 || >=24')
@@ -94,6 +94,18 @@ test('公開文書の相対リンク、権利表記、セキュリティポリ�
  }
  for(const forbidden of ['127.0.0.1','corrections/','dist/',"'wasm-unsafe-eval'",'Public URL','公開 URL','furigana-private-review']){
    assert(!security.includes(forbidden),forbidden)
+ }
+})
+
+test('マイ辞書の対応バージョン、記入例、記事とは別のコピーを両言語で案内する',()=>{
+ for(const [readme,runbook,title,copy] of [
+   ['README.md','docs/runbook-ja.md','マイ辞書','辞書のコピーをダウンロード'],
+   ['README.en.md','docs/runbook-en.md','My dictionary','Download a copy of the dictionary']
+ ]){
+   for(const page of [readme,runbook]){
+     for(const term of [title,'日本橋 にっぽんばし','0.5.0','TXT'])assert(text(page).includes(term),page+' '+term)
+   }
+   for(const term of [copy,'小鳥遊','1 MB','5,000','32','12'])assert(text(runbook).includes(term),runbook+' '+term)
  }
 })
 

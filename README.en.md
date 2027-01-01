@@ -1,6 +1,6 @@
 # Furigana
 
-Add furigana to a Japanese blog post, correct individual readings and paste the result back into your editor.
+**Add furigana to a whole post at once. As the writer, you choose how each word is read.**
 
 [日本語](README.md) · [MIT license](LICENSE)
 
@@ -8,7 +8,11 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/latest)
 
-[How Furigana reads (illustrated essay in Japanese)](https://robmar-net.github.io/furigana/how-furigana-reads/)
+In 「会議の最中に、最中を食べた」, the first 最中 means “in the middle of” (*saichū*). The second is a sweet (*monaka*). You can correct just the second reading.
+
+Paste the reviewed text back into your blog editor. If you later remove the generated readings, the ones you originally added by hand stay in place.
+
+[Try the two readings of 最中](https://robmar-net.github.io/furigana/how-furigana-reads/#compare) · [Read the illustrated essay in Japanese](https://robmar-net.github.io/furigana/how-furigana-reads/)
 
 **For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. Once downloaded, `furigana.html` makes zero network requests and runs completely offline. The online version can change between visits without notice.
 

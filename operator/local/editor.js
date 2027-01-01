@@ -1,8 +1,12 @@
 import {messages} from './messages.js'
+import {setupDictionary} from './dictionary.js'
+import {setupDictionaryReview} from './dictionary-review.js'
+import {addEntries} from '../../src/local/dictionary.js'
+import {extendRange} from '../../src/local/dictionary-matches.js'
 import {detectNotation,parseSource,formatRuby,removeGenerated,sourceFile} from '../../src/local/source.js'
 import {Session} from '../../src/local/session.js'
 import {request,acceptReply} from '../../src/local/exchange.js'
-import {hiragana,kana} from '../../src/offsets.js'
+import {hiragana,kana,composeKana} from '../../src/offsets.js'
 
 const el=id=>document.getElementById(id)
 const show=(id,on=true)=>{el(id).hidden=!on}
@@ -21,6 +25,7 @@ const confirmBars={
 
 // textarea は改行を LF に変換するため、手編集されるまでは元の改行を含む出力を別に保つ。
 let resultText='',resultDirty=false,hasUnexportedChanges=false
+let resultRevision=0
 let language='ja',session=null,selected=null,original=null,workingFile=null,modeLocked=false
 let engine=null,workerUrl=null,isBusy=false,ticket=0,sourceTicket=0,progress='ipadic'
 const aiState={epoch:0,seq:0,applying:false,preparing:false,transfer:null,identity:null,report:null}
@@ -32,7 +37,7 @@ const t=key=>messages[key]?.[language==='ja'?0:1]??key
 const format=(key,args)=>args?t(key).replace(/\{(\w+)\}/g,(_,k)=>String(args[k]??'')):t(key)
 const sourceText=()=>workingFile??value('source')
 const currentExportText=()=>resultDirty?value('result'):resultText
-const readingLabel=v=>v==='?'?t('unknown'):v==='-'||!v?t('omitLabel'):v
+const readingLabel=v=>v==='?'?t('unknown'):v?.includes('?')?t('partialReading'):v==='-'||!v?t('omitLabel'):v
 const proposalLabel=i=>i.row[3]==='?'?t('omitLabel'):i.row[3]
 const hasPendingAi=()=>!!session&&session.items.some(i=>i.source==='ai'&&i.action==='pending')
 
@@ -105,6 +110,11 @@ function omittedLines(lines){
  more.onclick=reveal;reveal()
 }
 function sourceInfo(){
+ dictionaryReview.availability()
+ if(session){
+   dictionary.manualEdits(current(session)?session:null,resultDirty)
+   nameTools()
+ }
  const n=Array.from(value('source')).length
  set('length',n?format('length',{n:n.toLocaleString(language)}):'')
  set('modeHelp',t(value('mode')==='notation'?'notationHelp':'htmlHelp'))
@@ -174,7 +184,14 @@ function busy(on){
    for(const ctl of el(id).querySelectorAll('button,input,select,textarea'))if(ctl.id!=='cancel')ctl.disabled=on
  }
  el('cancel').disabled=false
- if(!on){syncAiButtons();el('apply').disabled=aiState.applying;el('openReply').disabled=aiState.applying}
+ if(!on){
+   syncAiButtons()
+   el('apply').disabled=aiState.applying
+   el('openReply').disabled=aiState.applying
+   dictionaryReview.render()
+   dictionary.manualEdits(session&&current(session)?session:null,resultDirty)
+   nameTools()
+ }
 }
 function run(doc,id,ready){
  const send=()=>{progress='analyzing';set('progress',t(progress));engine.postMessage({id,text:doc.text,locked:doc.locked})}
@@ -310,19 +327,23 @@ function syncPreview(affectedLines){
  }
  syncRiskClasses()
 }
-function highlight(item){
- for(const b of pressedButtons)b.setAttribute('aria-pressed','false')
- pressedButtons.clear()
+function previewButtons(item){
  const btns=item&&item.source!=='warning'&&lineButtons.get(item.line)
- if(!btns)return
- let first=null
+ const buttons=[]
+ if(!btns)return buttons
  for(const r of session.ranges){
    if(r.line!==item.line||!overlap(item,r))continue
    const b=btns.get(rangeKey(r))
-   if(!b)continue
-   b.setAttribute('aria-pressed','true');pressedButtons.add(b)
-   if(!first)first=b
+   if(b)buttons.push(b)
  }
+ return buttons
+}
+function highlight(item){
+ for(const b of pressedButtons)b.setAttribute('aria-pressed','false')
+ pressedButtons.clear()
+ const buttons=previewButtons(item)
+ for(const b of buttons){b.setAttribute('aria-pressed','true');pressedButtons.add(b)}
+ const first=buttons[0]
  if(!first)return
  // ページ全体や入力欄を動かさず、プレビュー内だけで対象を表示する。
  const box=el('preview'),panel=box.getBoundingClientRect(),rect=first.getBoundingClientRect()
@@ -350,13 +371,56 @@ function info(){
  show('pendingWarning',n>0)
  if(n>0)set('pendingWarningText',format('pendingWarning',{n}))
 }
+let rangeAnchor=null,saveChoice=null
+const enteredReading=()=>hiragana(composeKana(value('reading').trim()))
+function readingPair(){
+ if(!selected||selected.source==='warning')return
+ const reading=enteredReading()
+ const before=selected.before??selected.reading
+ const off=!reading||reading===before||selected.source==='ai'&&reading===selected.row[3]
+ el('rememberReading').disabled=off||isBusy
+ if(off)el('rememberReading').checked=false
+ set('readingPair',el('rememberReading').checked?(selected.row?.[2]??selected.word)+' → '+reading:'')
+}
+function nameTools(){
+ const visible=selected&&selected.source!=='warning'&&session&&current(session)
+ show('nameTools',!!visible)
+ if(!visible)return
+ for(const [id,direction] of [['extendLeft',-1],['extendRight',1]]){
+   const next=extendRange(session,selected,direction)
+   show(id,!!next)
+   if(next)set(id,t(id)+' · '+next.word)
+   click(id,()=>{
+     if(!next||!current(session))return
+     inspect({...next,expanded:true})
+     el('reading').focus()
+   })
+ }
+ show('restoreRange',!!selected.expanded)
+ readingPair()
+ if(saveChoice)set('saveQuestion',saveChoice.message())
+}
+function closeChoice(){
+ saveChoice=null
+ show('saveChoice',false)
+}
+click('restoreRange',()=>{inspect(rangeAnchor);el('reading').focus()})
+click('onlyHere',()=>saveChoice?.run(null))
+click('saveBoth',()=>saveChoice?.run(saveChoice.next))
+click('cancelSave',()=>{closeChoice();el('reading').focus()})
+el('reading').oninput=el('rememberReading').onchange=()=>{closeChoice();readingPair()}
 function inspect(item,preserve=false){
  if(item!==selected&&confirmState?.kind==='dirty')closeConfirms()
+ if(!preserve){
+   closeChoice()
+   el('rememberReading').checked=false
+   if(!item?.expanded)rangeAnchor=item
+ }
  selected=item||null
  const idx=item?session.items.indexOf(item):-1
  el('queue').value=idx>=0?String(idx):''
  show('inspector',!!item);show('resolved',!item);highlight(item)
- show('pending',session.remaining>1||session.remaining===1&&!session.items.includes(item))
+ show('pending',!!session&&(session.remaining>1||session.remaining===1&&!session.items.includes(item)))
  if(!item)return
  const warning=item.source==='warning',isAi=item.source==='ai'
  show('guardBadge',isAi&&!!item.flag)
@@ -381,13 +445,14 @@ function inspect(item,preserve=false){
  if(isAi)detail.push(format('proposedReading',{reading:proposal}))
  set('readingInfo',warning?'':detail.join(' '))
  if(!preserve){
-   el('reading').value=isAi&&item.row[3]!=='?'?item.row[3]:(item.reading||(item.before&&kana.test(item.before)?item.before:''))
+   el('reading').value=item.expanded?'':isAi&&item.row[3]!=='?'?item.row[3]:(item.reading||(item.before&&kana.test(item.before)?item.before:''))
    prefilled=hiragana(value('reading').trim())
  }
  // AI 以外の確認項目では「そのまま」を出さず、入力欄を変えずに確定すると現在の読みを保つ。
  show('fields',!warning);show('ack',warning);show('save',!warning);show('omit',!warning);show('keep',!!item.row&&(isAi||!!item.merged))
  const showUse=isAi&&item.row[3]!=='?'
  show('use',showUse);el('save').classList.toggle('primary',!showUse)
+ nameTools()
 }
 
 function destination(){
@@ -398,15 +463,18 @@ function destination(){
  set('destination',t(notation?'destNotation':'destHtml'))
 }
 function syncResult(output){
+ resultRevision++
  resultText=output
  resultDirty=false
  hasUnexportedChanges=true
  show('dirtyBanner',false)
  el('result').value=output
+ show('editScope',false)
 }
 function resetView(doc,nextSession,output){
  closeConfirms()
  original=doc;session=nextSession;selected=null
+ refreshDictionary()
  resetAI()
  el('skippedDetails').open=false
  omittedLines(doc.omissions)
@@ -422,9 +490,11 @@ function openReview(next){
  buildPreview();info()
  inspect(session.items.find(i=>i.action==='pending'))
  el('reviewTitle').focus()
+ if(el('reviewTitle').getBoundingClientRect().top>innerHeight/2)el('reviewTitle').scrollIntoView({block:'start'})
 }
 function applyRemove(doc,output){
  resetView(doc,null,output)
+ inspect(null)
  clearPreviewMaps();el('preview').replaceChildren()
  show('pendingWarning',false)
  el('result').focus()
@@ -451,8 +521,9 @@ click('add',()=>begin('add'))
 click('remove',()=>begin('remove'))
 
 const focusDecision=()=>{el(selected?(selected.source==='warning'?'ack':'reading'):'copy').focus()}
-function afterDecision(mutatesOutput,affectedLines=[]){
- if(mutatesOutput)syncResult(session.output());else hasUnexportedChanges=true
+function afterDecision(mutatesOutput,affectedLines=[],preparedOutput=null){
+ if(mutatesOutput)syncResult(preparedOutput??session.output());else{hasUnexportedChanges=true;resultRevision++}
+ refreshDictionary()
  if(aiState.transfer&&aiState.identity!==session.snapshot().identity){resetAI();status('changed')}else status()
  syncPreview(affectedLines);info()
  inspect(session.items.find(i=>i.action==='pending'))
@@ -474,21 +545,45 @@ el('reading').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)
 for(const id of ['save','use','ack','keep','omit'])click(id,()=>{
  if(!session||!selected)return
  const item=selected
- const reading=id==='save'?hiragana(value('reading').trim()):null
+ const reading=id==='save'?enteredReading():null
  const action=id==='save'&&item.row&&item.source!=='ai'&&!item.merged&&reading===prefilled?'keep':id
  const mutates=action==='save'||action==='use'||action==='omit'
- const execute=()=>{
+ const previous=dictionary.list,revision=session.revision,article=session,result=resultRevision
+ const remember=action==='save'&&el('rememberReading').checked
+ const word=item.row?.[2]??item.word
+ const execute=next=>{
+   if(session!==article||session.revision!==revision||selected!==item||resultRevision!==result||
+      id==='save'&&reading!==enteredReading()||
+      (remember||item.expanded)&&(!current(article)||dictionary.list!==previous||remember&&!el('rememberReading').checked)){
+     return status('dictError_stale',null,true)
+   }
    try{
      if(item.row||item.source==='warning')session.choose(item,action==='save'?'custom:'+reading:action)
      else session.edit(item,action==='omit'?null:reading)
+     if(next)dictionary.commit(next)
      afterDecision(mutates,mutates?[item.line]:[])
+     if(next)status('registered',{word})
    }catch{status('invalid',null,true)}
  }
- if(mutates&&resultDirty){
-   if(action==='save'&&(!reading||!kana.test(reading)))return status('invalid',null,true)
-   openConfirm('dirty','dirtyConfirm',execute,el(id));return
+ const run=next=>{
+   closeChoice()
+   if(mutates&&resultDirty){
+     if(action==='save'&&(!reading||!kana.test(reading)))return status('invalid',null,true)
+     openConfirm('dirty','dirtyConfirm',()=>execute(next),el(id))
+   }else execute(next)
  }
- execute()
+ if(!remember)return run(null)
+ let next,message
+ try{
+   next=addEntries(previous,[[word,reading]],true)
+   if(!previous.has(word)||next===previous)return run(next)
+   message=()=>format('dictConflict',{word,old:previous.get(word),next:reading})
+ }catch(e){message=()=>t('dictError_'+e.reason)}
+ saveChoice={message,run,next}
+ set('saveQuestion',message())
+ show('saveBoth',!!next)
+ show('saveChoice')
+ el('onlyHere').focus()
 })
 const acceptAllRemaining=()=>{if(!session?.remaining)return;session.acceptRemaining();afterDecision(false,[])}
 click('acceptRemaining',acceptAllRemaining)
@@ -546,6 +641,8 @@ click('apply',async()=>{
    aiState.report=report;renderAiReport()
    el('aiDetails').open=report.skipped.length>0
    hasUnexportedChanges=true
+   resultRevision++
+   refreshDictionary()
    if(report.skipped.length>0)status('aiAppliedSkipped',{applied:report.appliedCount,skipped:report.skipped.length})
    else if(report.appliedCount>0)status('aiApplied',{applied:report.appliedCount})
    else status('aiNoChanges')
@@ -567,14 +664,70 @@ click('apply',async()=>{
  }
 })
 
-el('result').oninput=()=>{resultDirty=true;hasUnexportedChanges=true;show('dirtyBanner')}
+const current=s=>s===session&&s.doc.raw===sourceText()&&s.doc.mode===value('mode')
+function refreshDictionary(){
+ dictionaryReview.refresh(session)
+ dictionary.manualEdits(session&&current(session)?session:null,resultDirty)
+}
+const dictionary=setupDictionary({
+ el,tag,t,format,copy,download,current,
+ changed(replaced){
+   closeChoice()
+   if(replaced){
+     // 辞書を替えたら、入力中の読みは残し、旧辞書への登録の同意だけを取り消す。
+     const target=confirmState?.returnFocus
+     if(target===el('matchApply')||target===el('save')&&el('rememberReading').checked)closeConfirms()
+     el('rememberReading').checked=false
+     set('readingPair','')
+   }
+   refreshDictionary()
+ }
+})
+const dictionaryReview=setupDictionaryReview({
+ el,tag,t,format,dictionary,current,status,
+ reveal(place){
+   const buttons=previewButtons(place),first=buttons[0]
+   if(!first)return
+   first.focus()
+   for(const b of buttons)b.classList.add('located')
+   first.addEventListener('blur',()=>{
+     for(const b of buttons)b.classList.remove('located')
+   },{once:true})
+ },
+ confirm(run){
+   if(!resultDirty)return run()
+   const revision=resultRevision,source=sourceTicket
+   openConfirm('dirty','dirtyConfirm',()=>{
+     if(revision!==resultRevision||source!==sourceTicket)return status('dictError_stale',null,true)
+     run()
+   },el('matchApply'))
+ },
+ done({output,lines}){
+   if(output!==null)afterDecision(true,lines,output)
+   else{
+     refreshDictionary()
+     info()
+     focusDecision()
+   }
+ }
+})
+el('result').oninput=()=>{
+ resultRevision++
+ resultDirty=true
+ hasUnexportedChanges=true
+ show('dirtyBanner')
+ show('editScope')
+}
 click('saveOriginal',()=>{if(original)download(original.raw,'original.txt')})
 click('saveResult',()=>{download(currentExportText(),'furigana.txt');hasUnexportedChanges=false})
-click('copy',async()=>{if(await copy('result',currentExportText()))hasUnexportedChanges=false})
+click('copy',async()=>{
+ const revision=resultRevision
+ if(await copy('result',currentExportText())&&revision===resultRevision)hasUnexportedChanges=false
+})
 el('snippet').value='<script>\n'+el('footerScript').textContent+'\n<'+'/script>'
 el('creditsText').textContent=el('notice').textContent
 click('copySnippet',()=>copy('snippet'))
-window.addEventListener('beforeunload',e=>{if(!hasUnexportedChanges)return;e.preventDefault();e.returnValue=''})
+window.addEventListener('beforeunload',e=>{if(!hasUnexportedChanges&&!dictionary.dirty)return;e.preventDefault();e.returnValue=''})
 
 function localize(lang){
  language=lang
@@ -584,6 +737,8 @@ function localize(lang){
  for(const node of document.querySelectorAll('[data-ph]'))node.placeholder=t(node.dataset.ph)
  for(const node of document.querySelectorAll('[data-label]'))node.setAttribute('aria-label',t(node.dataset.label))
  set('progress',t(progress));sourceInfo();renderConfirmText()
+ dictionary.render()
+ dictionaryReview.render()
  statusSeq++
  set('status',statusState.key?format(statusState.key,statusState.args):'')
  el('status').classList.toggle('error',statusState.error&&!!statusState.key)

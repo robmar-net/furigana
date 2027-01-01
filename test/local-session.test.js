@@ -5,6 +5,19 @@ import {review} from '../src/review.js'
 import {Session} from '../src/local/session.js'
 import {parseSource,removeGenerated} from '../src/local/source.js'
 
+test('結合案を断ると元の語が辞書の選択対象に戻り、個別の keep 後には除外される',()=>{
+ const s=new Session(parseSource('小鳥遊'),{spans:[
+   {line:0,start:0,end:2,word:'小鳥',reading:'ことり'},
+   {line:0,start:2,end:3,word:'遊',reading:'?'}
+ ],guards:[[1,1]],warnings:[]})
+ const dict=new Map([['小鳥遊','たかなし']])
+ s.proposals(s.snapshot().job,[[1,2,'小鳥遊','たかなし']])
+ s.choose(s.items[0],'keep')
+ assert.equal(s.dictionaryView(dict).groups.length,1)
+ s.choose(s.items[0],'keep')
+ assert.equal(s.dictionaryView(dict).groups.length,0)
+})
+
 test('同じ語の一方を直し、再度開いて生成ルビを編集・全解除できる',()=>{
  const raw='日本橋。日本橋。'
  const s=new Session(parseSource(raw),{spans:[0,4].map(start=>({line:0,start,end:start+3,word:'日本橋',reading:'にほんばし'})),guards:[[1,2]],warnings:[]})

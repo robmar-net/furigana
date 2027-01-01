@@ -244,3 +244,15 @@ test('通常の pre と画像の保護範囲を依頼から除き、画像をま
    })
  }
 })
+
+test('辞書の未使用語を依頼に含めず、適用した読みだけを反映する',async()=>{
+ const s=session(),list=new Map([['今日','こんにち'],['小鳥遊','たかなし']])
+ const before=await request(s,'en')
+ const v=s.dictionaryView(list),g=v.groups[0]
+ assert.deepEqual(await request(s,'en'),before)
+ s.applyDictionary(v,list,g,new Set(g.places))
+ const after=await request(s,'en')
+ assert.notEqual(after.code,before.code)
+ assert.match(after.text,/今日\|こんにち/)
+ assert.doesNotMatch(after.text,/小鳥遊|たかなし/)
+})

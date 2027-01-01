@@ -36,6 +36,8 @@ npm run test:clean
 - `npm run test:browser`: 複数のブラウザーテストが `out/furigana.html` を直接読み込むため、**必ず先に `npm run build` を実行してから** `npm run test:browser` を実行してください。Chrome を用意し、WebKit は `npx playwright install webkit` で導入します。必要に応じて `CHROMIUM_EXECUTABLE`、`WEBKIT_EXECUTABLE` で互換性のある実行ファイルを指定できます。
 - `npm run test:clean`: 追跡対象ファイルだけを使って別ディレクトリで `npm ci`、`npm run build` と検証（ローカルファイルの 0 通信・0 ストレージ確認を含む）を再現します（`npm ci` とブラウザーが必要です）。
 
+マイ辞書は、ビルド後に `node test/local-dictionary.browser.js` で個別に確認できます。`npm run test:browser` にも含まれます。架空の語で TXT の読み込みと再保存、例外の選択、記事と辞書を別々に保存できることを確認します。個人の辞書は Git にも配布ファイルにも含めません。
+
 ## 自動リリースと GitHub Pages 公開（`vX.Y.Z` タグ）
 
 1. テスト済みの `main` コミットで `package.json` と `package-lock.json` の版番号をそろえ、コミットしてプッシュします。タグを作成してプッシュする前に、そのコミットで `CI` ワークフローがすべて成功したことを確認してください。
@@ -53,7 +55,7 @@ git push origin vX.Y.Z
 4. 完了後、新しいタブで [GitHub Pages](https://robmar-net.github.io/furigana/) を開いて版番号を確認し、空のフォルダーで次のコマンド（`tag` を公開版に差し替え）を実行して完全一致を確かめます。パソコンとスマートフォンで例文、原稿貼り付け、結果欄の直接編集、結果コピーも確認します。
 
 ```sh
-tag=v0.4.2
+tag=v0.5.0
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

@@ -36,6 +36,8 @@ npm run test:clean
 - `npm run test:browser`: **always run `npm run build` before `npm run test:browser`**, because several browser suites open `out/furigana.html` directly and fail immediately if it is missing. Install Chrome and run `npx playwright install webkit` for WebKit. Set `CHROMIUM_EXECUTABLE` or `WEBKIT_EXECUTABLE` when pointing to compatible local binaries.
 - `npm run test:clean`: exports tracked files into an isolated directory and rehearses `npm ci`, `npm run build` and verification checks including local-file zero-network and zero-storage checks (requires npm package access and a browser).
 
+After building, run `node test/local-dictionary.browser.js` for a focused check of My dictionary. It also runs as part of `npm run test:browser`. Use synthetic entries to check TXT round trips, exceptions, and independent article and dictionary exports. Keep personal dictionaries out of Git and release assets.
+
 ## Automated release and GitHub Pages publication (`vX.Y.Z` tag)
 
 1. Set the matching numeric version in `package.json` and `package-lock.json` on a tested commit on `main`, then commit and push. Wait for the `CI` workflow to pass on that commit before creating and pushing the tag.
@@ -53,7 +55,7 @@ git push origin vX.Y.Z
 4. After the workflow succeeds, open [GitHub Pages](https://robmar-net.github.io/furigana/) in a fresh tab to check the version label, then run the manual verification below in an empty directory (substituting the released tag). Also verify the sample, pasted source, direct result editing and result copy on desktop and phone.
 
 ```sh
-tag=v0.4.2
+tag=v0.5.0
 gh release download "$tag" -R robmar-net/furigana -p furigana.html -p SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 curl -fsSL --compressed https://robmar-net.github.io/furigana/ -o pages.html

@@ -29,6 +29,39 @@
   </select></div><output id="length" for="source"></output></div>
   <p class="hint" id="modeHelp"></p>
   <div id="notationHint" class="inset row spread" role="status" hidden><span data-t="notationDetected"></span><button type="button" id="switchNotation" class="minor" data-t="switchNotation"></button></div>
+  <details class="nested-details" id="dictionary">
+   <summary id="dictSummary"><span data-t="dictTitle"></span> <span id="dictSource"></span> <span id="dictChanged" class="guard-pill" data-t="dictChanged" hidden></span></summary>
+   <p class="hint" data-t="dictHelp"></p>
+   <div class="row"><button id="dictOpen" type="button" data-t="dictOpen"></button><input id="dictFile" type="file" accept=".txt" hidden>
+    <button id="dictPasteToggle" type="button" class="link" data-t="dictPasteToggle" aria-expanded="false" aria-controls="dictPasteBox"></button></div>
+   <div id="dictPasteBox" hidden>
+    <label for="dictPaste" data-t="dictFormat"></label>
+    <textarea id="dictPaste" rows="4" lang="ja" autocomplete="off" spellcheck="false" placeholder="日本橋 にっぽんばし"></textarea>
+    <button type="button" id="dictImport" data-t="dictImport"></button>
+   </div>
+   <div class="dict-fields">
+    <label><span data-t="dictWord"></span><input id="dictWord" lang="ja" autocomplete="off" spellcheck="false" placeholder="日本橋"></label>
+    <label><span data-t="dictReading"></span><input id="dictReading" lang="ja" autocomplete="off" spellcheck="false" placeholder="にっぽんばし"></label>
+    <button id="dictAdd" type="button" data-t="dictAdd"></button>
+   </div>
+   <div id="dictTools" hidden>
+    <div class="row"><select id="dictEntries" lang="ja" data-label="dictEntries"></select>
+     <button id="dictEdit" type="button" data-t="dictEdit"></button><button id="dictDelete" type="button" class="danger" data-t="dictDelete"></button></div>
+    <div id="dictExport" class="row"><button id="downloadDict" type="button" data-t="downloadDict"></button><button id="copyDict" type="button" data-t="copyDict"></button>
+     <button id="dictDetach" type="button" class="link" data-t="dictDetach"></button></div>
+    <details id="dictCopyDetails"><summary data-t="dictText"></summary><textarea id="dictText" rows="4" readonly lang="ja" data-label="dictText"></textarea></details>
+   </div>
+   <div id="dictConfirm" class="inline-confirm" role="alert" hidden><p id="dictConfirmText"></p><div class="row">
+    <button id="dictNo" type="button" data-t="cancel"></button><button id="dictYes" type="button" class="danger"></button></div></div>
+   <div id="dictFeedback" role="status" aria-live="polite"></div>
+   <button id="dictMore" type="button" data-t="moreLines" hidden></button>
+   <details id="manualList" hidden>
+    <summary data-t="postEdits"></summary>
+    <p id="editScope" class="hint" data-t="editScope" hidden></p>
+    <div id="editChoices"></div>
+    <div class="row"><button id="addChosen" type="button" data-t="addChosen" disabled></button><button id="editReturn" class="link" type="button" data-t="editReturn"></button></div>
+   </details>
+  </details>
   <div class="actions"><button type="button" id="add" class="primary" data-t="add"></button><button type="button" id="remove" class="danger" aria-expanded="false" data-t="remove"></button></div>
   <div id="removeConfirm" class="inline-confirm row spread" role="alert" hidden><span id="removeConfirmText"></span><div class="row"><button type="button" id="confirmRemove" class="danger" data-t="remove"></button><button type="button" id="cancelRemove" class="minor" data-t="cancel"></button></div></div>
   <div id="replaceConfirm" class="inline-confirm row spread" role="alert" hidden><span id="replaceConfirmText"></span><div class="row"><button type="button" id="confirmReplace" class="danger" data-t="proceed"></button><button type="button" id="cancelReplace" class="minor" data-t="cancel"></button></div></div>
@@ -38,6 +71,7 @@
  <section id="reviewSection" hidden>
   <div class="row spread"><h2 id="reviewTitle" data-t="reviewTitle" tabindex="-1"></h2>
    <button type="button" id="skipPreview" class="primary" data-t="skipPreview" hidden></button>
+   <button type="button" id="jumpMatches" class="link" data-t="dictMatches" hidden></button>
   </div>
   <p data-t="reviewInfo"></p>
   <p id="warnings" class="hint"></p>
@@ -60,6 +94,22 @@
       <button type="button" id="keep" aria-describedby="context readingInfo kind" data-t="keep"></button>
       <button type="button" id="omit" aria-describedby="context readingInfo kind" data-t="omit"></button>
      </div>
+     <div id="nameTools">
+      <label class="check-row"><input id="rememberReading" type="checkbox" aria-describedby="readingPair"><span data-t="rememberReading"></span></label>
+      <p class="hint" lang="ja" id="readingPair"></p>
+      <div class="row">
+       <button type="button" class="minor" id="extendLeft" data-t="extendLeft"></button>
+       <button type="button" class="minor" id="extendRight" data-t="extendRight"></button>
+       <button type="button" class="link" id="restoreRange" data-t="restoreRange"></button>
+      </div>
+      <div class="inline-confirm" id="saveChoice" role="alert" hidden>
+       <p id="saveQuestion"></p><div class="row">
+        <button type="button" id="onlyHere" data-t="onlyHere"></button>
+        <button type="button" id="saveBoth" class="danger" data-t="dictEdit"></button>
+        <button type="button" id="cancelSave" class="link" data-t="cancel"></button>
+       </div>
+      </div>
+     </div>
     </div>
     <p id="resolved" data-t="resolved"></p>
     <div class="row spread inspector-foot">
@@ -69,6 +119,20 @@
     <button type="button" id="batch"></button>
    </div>
   </div>
+  <p id="matchStale" class="inset warn-banner" role="status" data-t="matchStale" hidden></p>
+  <section id="matches" class="card" hidden>
+   <div class="row spread"><h3 id="matchTitle" tabindex="-1" data-t="dictMatches"></h3><span class="hint" id="matchTotal"></span></div>
+   <select id="matchGroup" lang="ja" data-label="matchGroup"></select>
+   <p id="matchHeading" lang="ja"></p>
+   <button id="matchReopen" type="button" data-t="matchReopen" hidden></button>
+   <div id="matchBody">
+    <p class="hint" data-t="matchHelp"></p>
+    <div id="matchRows"></div>
+    <p id="matchNotice" class="inset error-banner" hidden></p>
+    <div class="row" id="matchPages"><button id="matchPrev" type="button" data-t="matchPrev"></button><span id="matchPage" role="status"></span><button id="matchNext" type="button" data-t="matchNext"></button></div>
+    <div class="row"><button id="matchApply" type="button" class="primary"></button><button id="matchSkip" type="button" data-t="matchSkip"></button></div>
+   </div>
+  </section>
   <details class="nested-details" id="aiDetails" hidden>
    <summary data-t="ai"></summary>
    <p data-t="aiInfo"></p>
@@ -86,6 +150,9 @@
  <section class="card" id="resultSection" hidden>
   <h2 id="outputTitle" tabindex="-1"></h2>
   <p id="destination"></p>
+  <button type="button" class="link" id="editListJump" hidden data-t="postEdits"></button>
+  <p id="matchReminder" class="inset" hidden></p>
+  <div id="dictReminder" class="inset warn-banner row spread" hidden><span data-t="dictChanged"></span><button type="button" id="dictJump" data-t="dictJump"></button></div>
   <div id="pendingWarning" class="inset warn-banner row spread" role="status" hidden><span id="pendingWarningText"></span><button type="button" id="acceptRemainingResult" class="minor" data-t="acceptRemaining"></button></div>
   <div id="dirtyBanner" class="inset dirty-banner" role="status" data-t="dirtyBanner" hidden></div>
   <div id="dirtyConfirm" class="inline-confirm row spread" role="alert" hidden><span id="dirtyConfirmText" data-t="dirtyConfirm"></span><div class="row"><button type="button" id="confirmOverwrite" class="danger" data-t="confirmOverwrite"></button><button type="button" id="cancelOverwrite" class="minor" data-t="cancelOverwrite"></button></div></div>

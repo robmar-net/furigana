@@ -8,6 +8,8 @@ Add furigana to a Japanese blog post, correct individual readings and paste the 
 
 [Illustrated quick start](https://github.com/robmar-net/furigana/wiki/Quick-Start-en) · [Hatena Blog](https://github.com/robmar-net/furigana/wiki/Hatena-local-en) · [Release notes](https://github.com/robmar-net/furigana/releases/latest)
 
+[How Furigana reads (illustrated essay in Japanese)](https://robmar-net.github.io/furigana/how-furigana-reads/)
+
 **For non-public or confidential text, use the downloaded file and verify its SHA-256 before opening it.** For public text or a sample, you can open the online version. Both process the text in your browser. GitHub sees your visit but receives no pasted text. Once downloaded, `furigana.html` makes zero network requests and runs completely offline. The online version can change between visits without notice.
 
 **Try a sample → Add furigana.** The editor opens in English unless your browser’s first language is Japanese (switch with **English** / **日本語** at the top). The MeCab-IPADIC dictionary is built in (0 MB WebAssembly, 4 production npm packages) in a single-screen, modal-free editor. You can try it without an account, API key, terminal or server. [How to check your download](docs/runbook-en.md#check-the-download)

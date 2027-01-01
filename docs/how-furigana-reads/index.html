@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>会議の最中に、最中を食べた。｜ふりがな 開発ノート</title>
-  <meta name="description" content="「さいちゅう」と「もなか」。辞書が二度とも同じ読みを返した一文から、ふりがなを付けて、一か所だけ直して、また外せる道具の仕組みをたどります。">
+  <meta name="description" content="「さいちゅう」「さなか」「もなか」。一文に二度出てくる「最中」の読みを選びながら、ブログの原稿にふりがなを振り、一か所ずつ直せる道具の仕組みをたどります。">
   <link rel="canonical" href="https://robmar-net.github.io/furigana/how-furigana-reads/">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="ja_JP">
@@ -35,13 +35,14 @@
     body {
       max-width: 74rem;
       margin: auto;
-      padding: 0 clamp(1rem, 5.6vw, 4.875rem) 2rem;
+      padding: 0 min(5.6vw, 4.875rem) 2rem;
       font: 1rem/1.9 var(--gothic);
       overflow-wrap: anywhere;
       -webkit-font-smoothing: antialiased;
     }
     h1, h2, h3, figure, p { margin: 0 }
     h1, h2 { font: 500 1.65rem/1.5 var(--mincho); text-wrap: balance }
+    h2 span, .phrase { display: inline-block; max-width: 100%; vertical-align: top }
     h1 { font-size: clamp(2.15rem, 13vw, 4.5rem); line-height: 1.32; letter-spacing: -.055em }
     h1 span { display: block }
     h1 em, strong, h3, figcaption, rt { font-style: normal; color: var(--olive) }
@@ -61,6 +62,7 @@
     header { min-height: 3.9rem; padding: .6rem 0; border-bottom: var(--rule) }
     header b, footer b { color: var(--ink); font-size: 1rem }
     header span { margin-left: .85rem; padding-left: .85rem; border-left: var(--rule) }
+    .edition { font-size: .75rem; line-height: 1.55 }
     nav { gap: 0 .4rem; width: 100%; justify-content: space-between; font-size: .8rem }
     a, label { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem }
     nav a { justify-content: center; text-decoration: none }
@@ -71,7 +73,8 @@
     .eyebrow { color: var(--gold); font: bold .76rem/1.5 var(--gothic); letter-spacing: .12em }
     .intro { margin-top: 1.25rem }
     .lead { margin-top: .4rem; font-size: clamp(1.02rem, 1.42vw, 1.2rem); line-height: 1.85 }
-    .index { margin-top: 1.1rem; padding-top: .85rem; border-top: var(--rule) }
+    .lead + .links { margin-top: .4rem; color: var(--olive); font-size: .9rem; font-weight: bold }
+    .index { margin-top: .45rem; padding-top: .85rem; border-top: var(--rule) }
     .topics { gap: 0 .48rem; margin-top: .3rem }
     .topics a { text-decoration: none; color: var(--olive); font-size: .81rem; font-weight: bold }
     .topics span { background: var(--panel); border: var(--rule); border-radius: 2em; padding: .18rem .72rem }
@@ -83,7 +86,7 @@
     .readings div + div { border-left: var(--rule) }
     .readings b { display: block; color: var(--olive); font-size: .76rem; margin-bottom: .25rem }
     .readings p { font: 500 clamp(.96rem, 4.85vw, 1.4rem)/1.55 var(--mincho) }
-    rt { font-weight: 600 }
+    rt { font-size: max(.75rem, .5em); font-weight: 600 }
     .note { margin-top: .55rem; font: 400 .8rem/1.7 var(--gothic); color: var(--muted) }
     .overview, .chapter, footer { border-top: var(--rule) }
     .overview { padding: 1.5rem 0 1.75rem }
@@ -99,11 +102,30 @@
     .plate figcaption { margin-bottom: .9rem; font-size: .98rem; line-height: 1.55; font-weight: 700 }
     .proof { padding: .9rem .8rem; background: var(--wash); text-align: center }
     .proof b { color: var(--muted); font-size: .8rem; display: block; margin-bottom: .45rem }
-    .proof p { font: 500 clamp(.98rem, 4vw, 1.25rem)/2 var(--mincho) }
+    .proof p { font: 500 clamp(.98rem, 4vw, 1.25rem)/2.3 var(--mincho) }
     .proof + .proof { border-top: var(--rule) }
     .correction rt { color: var(--gold) }
+    .choices, .interactive, .alternate { display: none }
+    .original { margin-top: .8rem; border-top: var(--rule); padding-top: .6rem }
+    .original span { display: block; color: var(--ink); font-size: .98rem; -webkit-user-select: all; user-select: all }
+    @supports selector(:has(input:checked)) {
+      @media screen {
+        .choices { display: block; margin-top: .9rem }
+        .choices fieldset { margin: 0; padding: 0; min-width: 0; border: 0 }
+        .choices fieldset + fieldset { margin-top: .5rem; border-top: var(--rule); padding-top: .45rem }
+        .choices legend { padding: 0 .6rem 0 0; font-size: .85rem; color: var(--olive); font-weight: bold }
+        .choices label { gap: .45em; padding-right: .9rem; cursor: pointer }
+        .choices input { margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--olive) }
+        .interactive { display: inline }
+        .static { display: none }
+        #compare:has(#sanaka:checked) .first .default,
+        #compare:has(#second-saichu:checked) .second .default { display: none }
+        #compare:has(#sanaka:checked) .first .alternate,
+        #compare:has(#second-saichu:checked) .second .alternate { display: inline }
+      }
+    }
     .positions { border-collapse: collapse; width: 100%; font-size: .94rem }
-    .positions td, .positions th { text-align: left; padding: .6rem .25rem; border-bottom: var(--rule) }
+    .positions td, .positions th { text-align: left; padding: .6rem min(.25rem, 1.25vw); border-bottom: var(--rule) }
     .positions th { color: var(--olive) }
     .positions tbody tr:last-child > * { border-bottom: 0 }
     #review th { width: 40% }
@@ -118,7 +140,9 @@
     .aside { border-left: 3px solid #947747; margin-top: 1rem; padding-left: 1rem; font-size: .95rem }
     .switch { display: flex; align-items: center; gap: .55rem; margin-top: .55rem; font-size: .93rem; cursor: pointer }
     .switch input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--olive) }
-    .sample:has(input:not(:checked)) .furigana-auto rt { display: none }
+    @media screen {
+      .sample:has(input:not(:checked)) .furigana-auto rt { display: none }
+    }
     .ending { margin-top: 1.6rem; padding-top: 1.25rem; border-top: 1px dashed var(--line) }
     .ending p { font: 500 clamp(1.15rem, 2.25vw, 1.55rem)/2 var(--mincho) }
     footer { padding-top: 1rem }
@@ -126,7 +150,6 @@
       .topics { gap: 0 .36rem }
       .topics a { font-size: .76rem }
       .topics span { padding-inline: .55rem }
-      .index { margin-top: .85rem }
       .hero { padding-top: 1.1rem; gap: .85rem }
     }
     @media (min-width: 45rem) {
@@ -147,25 +170,27 @@
       .proof p { font-size: clamp(.97rem, 1.52vw, 1.25rem) }
     }
     @media print {
-      @page { size: A4; margin: 13mm }
+      @page { size: A4; margin: 11mm }
       html { background: white; font-size: 9.25pt }
       body { padding: 0; line-height: 1.55 }
-      nav, .skip, .index, .switch, .links { display: none }
+      nav, .skip, .index, .switch, .links, .original, .aside a { display: none }
       .hero, .spread { grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start }
-      .hero { align-items: center; padding: 1rem 0 }
+      .hero { align-items: center; padding: .6rem 0 }
+      #reading .spread { grid-template-columns: 1.65fr 1fr }
       h1 { font-size: 2.65rem }
       .readings p, .proof p { font-size: 1rem }
       .columns { grid-template-columns: repeat(3, 1fr) }
       .columns div + div { border: 0; border-left: var(--rule); padding: 0 0 0 1rem }
       header { min-height: 2rem; padding: 0 }
-      .overview, .chapter { padding: .8rem 0 }
+      .overview, .chapter { padding: .6rem 0 }
       .overview h2 { font-size: 1.6rem }
       .intro, .columns, .ending { margin-top: .6rem }
-      .lead, .deck { font-size: 1rem; line-height: 1.6 }
-      .copy p + p, .copy h3:not(:first-child) { margin-top: .55rem }
+      .lead, .deck { font-size: 1rem; line-height: 1.5 }
+      .chapter .aside, .copy h3:not(:first-child) { margin-top: .55rem }
+      .copy p { line-height: 1.47 }
+      .copy p + p { margin-top: .35rem }
       .plate, .proof { padding: .75rem }
       .ending p { font-size: 1.15rem }
-      .sample:has(input:not(:checked)) .furigana-auto rt { display: ruby-text }
       .chapter h2 { font-size: 1.8rem }
       .deck { margin-bottom: .85rem }
       .hero, .chapter, .overview, figure, footer { break-inside: avoid }
@@ -176,7 +201,10 @@
 <body>
 <a class="skip" href="#essay">本文へ</a>
 <header>
-  <div><b>ふりがな</b><span>開発ノート</span></div>
+  <div>
+    <b>ふりがな</b><span>開発ノート</span>
+    <p class="edition"><time datetime="2027-01-01">2027年1月1日</time>　｜　v0.4.2 で検証</p>
+  </div>
   <nav aria-label="目次">
     <a href="#reading">辞書</a>
     <a href="#position">位置</a>
@@ -191,7 +219,11 @@
       <div>
         <h1><span>会議の<em>最中</em>に、</span><span><em>最中</em>を食べた。</span></h1>
         <p class="eyebrow intro">一文から始まる開発の話</p>
-        <p class="lead">これを声に出して読んでみてください。二度目の「最中」で、ちゃんとお菓子が出てきましたか。私たちのルビ振りツール「ふりがな」に読ませると、会議は二度あって、お菓子は一つも出てきませんでした。</p>
+        <p class="lead">これを声に出して読んでみてください。二度目の<span class="phrase">「最中」</span>で、ちゃんとお菓子が出てきましたか。ところが、私たちのルビ振りツール「ふりがな」に読ませてみると、いつまでたっても会議の「さいちゅう」。お菓子はとうとう出てきませんでした。</p>
+        <div class="links">
+          <a href="#compare">二つの「最中」を読み比べる</a>
+          <a href="../">エディターを開く</a>
+        </div>
         <div class="index">
           <p class="eyebrow">道具の中をのぞく</p>
           <div class="topics">
@@ -216,11 +248,11 @@
     </div>
 
     <section class="overview">
-      <h2>ふりがなを振ると、間違える。</h2>
+      <h2><span>「ふりがな」も、</span><span>ときどき読み違える。</span></h2>
       <div class="columns">
         <div>
           <h3>読むとき</h3>
-          <p>「食べた」まで目を走らせると、もう口は「もなか」と言う用意をしている。ずいぶん先の字に助けられているものです。</p>
+          <p>「食べた」まで目を走らせると、もう口は「もなか」と言う用意をしている。ほんの少し先の字に、ずいぶん助けられているものです。</p>
         </div>
         <div>
           <h3>振るとき</h3>
@@ -235,7 +267,7 @@
 
     <section class="chapter" id="reading">
       <p class="eyebrow">01　辞書と文脈</p>
-      <h2>未確認、ゼロ件。おや？</h2>
+      <h2><span>未確認、ゼロ件。</span><span>おや？</span></h2>
       <p class="deck">冒頭の一文を貼り付けて「ふりがなを付ける」を押す。直してほしいところは、確認の一覧に出てきません。</p>
       <div class="spread">
         <div class="copy">
@@ -244,26 +276,43 @@
           <p>では「最中」はどうか。二か所とも、辞書から読みが返ってきました。困ったことに、二か所とも同じ読みです。</p>
           <h3>一覧に載るには、理由が要る</h3>
           <p>読みが見つからない。数や助数詞が絡む。手で振ったルビのすぐあとに語が続く。そんなときには立ち止まります。読み方がいくつもある、というだけでは素通りです。</p>
-          <p>だから私たちは、一覧が空になったあとも、プレビューのどの語からでも校正を始められるようにしています。</p>
+          <p>「あんこの入った最中を食べる」と、あんこまで書いてみました。それでも「さいちゅう」。</p>
+          <p>私たちのテストでは、日常の言葉を使った短い文を二十例用意して、一文につき一語の読みを調べました。辞書の読みが合っていたのは十二例。残りの八例は、一つも確認の一覧に出てきませんでした。</p>
+          <h3>お菓子を取り戻す</h3>
+          <p>一覧が空でも、プレビューから読みを直せます。冒頭の文に戻って、二つ目の「最中」を選び、「もなか」と入力して「読みを確定」を押します。これでようやく、お茶請けが出てきました。</p>
         </div>
-        <figure class="plate">
-          <figcaption>同じ原稿を、二度読む</figcaption>
+        <figure class="plate" id="compare">
+          <figcaption>二つの「最中」を読み比べる</figcaption>
           <div class="proof">
-            <b>ふりがなを付けた直後</b>
-            <p><ruby>会議<rt>かいぎ</rt></ruby>の<ruby>最中<rt>さいちゅう</rt></ruby>に、<wbr><ruby>最中<rt>さいちゅう</rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</p>
+            <b>辞書の読み</b>
+            <p><span class="phrase"><ruby>会議<rt>かいぎ</rt></ruby>の<ruby>最中<rt>さいちゅう</rt></ruby>に、</span><span class="phrase"><ruby>最中<rt>さいちゅう</rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</span></p>
           </div>
           <div class="proof">
-            <b>プレビューで一か所だけ直したあと</b>
-            <p><ruby>会議<rt>かいぎ</rt></ruby>の<ruby>最中<rt>さいちゅう</rt></ruby>に、<wbr><ruby class="correction">最中<rt>もなか</rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</p>
+            <b><span class="interactive">あなたの読み</span><span class="static">二つ目を「もなか」に直したあと</span></b>
+            <p aria-live="polite" aria-atomic="true"><span class="phrase"><ruby>会議<rt>かいぎ</rt></ruby>の<ruby class="first">最中<rt><span class="default">さいちゅう</span><span class="alternate">さなか</span></rt></ruby>に、</span><span class="phrase"><ruby class="second correction">最中<rt><span class="default">もなか</span><span class="alternate">さいちゅう</span></rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</span></p>
           </div>
-          <p class="note">単一ファイル版で試した結果。最初の「最中」にも「もなか」を振ってしまうと、今度は会議のほうがなくなる。</p>
+          <div class="choices">
+            <fieldset>
+              <legend>一つ目の「最中」</legend>
+              <label><input type="radio" name="first" checked>さいちゅう</label>
+              <label><input type="radio" name="first" id="sanaka">さなか</label>
+            </fieldset>
+            <fieldset>
+              <legend>二つ目の「最中」</legend>
+              <label><input type="radio" name="second" id="second-saichu" checked>さいちゅう</label>
+              <label><input type="radio" name="second">もなか</label>
+            </fieldset>
+            <p class="note">ここでは二つの候補から選べます。実際のエディターでは、読みをひらがなで入力します。</p>
+          </div>
+          <p class="original note">エディターに貼り付ける一文<span>会議の最中に、最中を食べた。</span></p>
         </figure>
       </div>
+      <p class="aside">ところで、最初の「最中」を「さなか」と読んだ方もいるでしょう。「さいちゅう」でも「さなか」でも、会議は続きます。では、この一文を書いたとき、書き手の耳にはどちらが聞こえていたのでしょう。</p>
     </section>
 
     <section class="chapter" id="position">
       <p class="eyebrow">02　原稿の中の住所</p>
-      <h2>「最中」を一括で置き換えたら。</h2>
+      <h2><span>「最中」を一括で</span><span>置き換えたら。</span></h2>
       <p class="deck">おやつが二つに増えます。ちょっとうれしい。でも、これでは校正になりません。</p>
       <div class="spread">
         <div class="copy">
@@ -274,7 +323,7 @@
           <p>「最中」を押せば、和菓子屋さんのページが開く。そんな原稿なら、リンクの文字には読みを付け、行き先の URL は残します。はてな記法の写真の指定や、コードとして見分けられた箇所もそのままです。</p>
         </div>
         <figure class="plate">
-          <figcaption>先頭を 0 として数えた位置</figcaption>
+          <figcaption>先頭を 0 として数えた位置（両端を含む）</figcaption>
           <table class="positions">
             <thead><tr><th scope="col">原稿</th><th scope="col">範囲</th><th scope="col">校正後</th></tr></thead>
             <tbody>
@@ -285,14 +334,14 @@
               <tr><th scope="row">を食べた。</th><td>9 〜 13</td><td>を<ruby>食<rt>た</rt></ruby>べた。</td></tr>
             </tbody>
           </table>
-          <p class="note">例文だけを一行で入力した場合。先頭に空白を入れずに 🍵 を足すと、二度目の「最中」は 8 から始まる。</p>
+          <p class="note">例文だけを一行で入力した場合。表の「3 〜 4」は、コードでは 3 から 5 の手前まで。先頭に空白を入れずに 🍵 を足すと、二度目の「最中」は 8 から始まる。</p>
         </figure>
       </div>
     </section>
 
     <section class="chapter" id="file">
       <p class="eyebrow">03　ブラウザーの中</p>
-      <h2>二文字を直すのに、約 24 MB。</h2>
+      <h2><span>二文字を直すのに、</span><span>約 24 MB。</span></h2>
       <p class="deck">「ふりがな」をダウンロードすると、ファイルが一つ。ウェブページにしては、なかなかの重さです。</p>
       <div class="spread">
         <div class="copy">
@@ -301,7 +350,7 @@
           <p>そこで、辞書ごと手元に持ってきました。<code>furigana.html</code> には、編集画面のほかに、圧縮した辞書のデータが十二個入っています。ファイルを開いたあとは、ネットにつながっていなくても作業ができます。</p>
           <h3>画面の裏で辞書を引く</h3>
           <p>辞書を広げ、文を区切る仕事は、ブラウザーの中で画面とは別に動く Web Worker が引き受けます。画面に戻ってくるのは、語の位置や読み、確認に使う情報です。</p>
-          <p>作業の途中で席を立つなら、結果を手元に保存してから。タブを閉じたあとに、続きの原稿を覚えておく仕組みはありません。</p>
+          <p>作業の途中で席を立つなら、結果を手元に保存してから。次に開いたときに、原稿や校正結果を自動で復元する仕組みはありません。</p>
         </div>
         <figure class="plate">
           <figcaption>一つのファイルの中の分担</figcaption>
@@ -327,16 +376,19 @@
           <p class="note">ここまで、すべて手元のブラウザーで完結する。</p>
         </figure>
       </div>
-      <p class="aside"><strong>未公開の原稿を扱うときは、</strong>ダウンロードしたファイルの SHA-256 を同じリリースの <code>SHA256SUMS</code> と照合してから開いてください。オンライン版を開くと GitHub にアクセスします。試すなら、まずは例の一文で。</p>
+      <div class="aside">
+        <p><strong>未公開の原稿を扱うときは、</strong>ダウンロードしたファイルの SHA-256 を同じリリースの <code>SHA256SUMS</code> と照合してから開いてください。オンライン版を開くと GitHub にアクセスします。試すなら、まずは例の一文で。</p>
+        <a href="https://github.com/robmar-net/furigana/wiki/FAQ-ja#sha-256">SHA-256 の確認方法</a>
+      </div>
     </section>
 
     <section class="chapter" id="review">
       <p class="eyebrow">04　もう一人の読み手</p>
-      <h2>赤を入れる人が二人いたら。</h2>
+      <h2><span>赤を入れる人が</span><span>二人いたら。</span></h2>
       <p class="deck">自分で書いた文章は、どうしても、書いたつもりのとおりに読めてしまいます。</p>
       <div class="spread">
         <div class="copy">
-          <h3>原稿は、渡すところから自分で</h3>
+          <h3>原稿を渡すかどうかは、自分で決める</h3>
           <p>そんなとき、別の目を借りたくなります。たとえば、いつも使っている AI チャットに読み合わせを頼む。「ふりがな」が用意するのは、原稿のどの語をどう読んだかが分かる依頼文です。</p>
           <p>中身を確かめて、自分でコピーして、相手に渡す。ここで初めて原稿が手元を離れます。返事も自分で貼り付けます。相手に残っては困る文章なら、この往復は丸ごと省けます。</p>
           <h3>返事が来るまでの間に</h3>
@@ -348,25 +400,26 @@
             <tbody>
               <tr><th scope="row">古い原稿への返事</th><td>確認用のコードが合わなければ、取り込まない。</td></tr>
               <tr><th scope="row">原文と違う語</th><td>その行は見送り、行番号と理由を示す。</td></tr>
-              <tr><th scope="row">「もなか」の提案</th><td>この語は一括採用の対象外。一つずつ見て決める。</td></tr>
+              <tr><th scope="row">二つ目の「最中」を「さいちゅう」から「もなか」に直す提案</th><td>複数の提案をまとめて受け入れる「一括採用」でも、この一語は変わりません。採用するかどうかは個別に決めます。</td></tr>
             </tbody>
           </table>
-          <p class="note">最後の例は、冒頭の文を直す前に、二つ目の「最中」への提案が届いた場合。辞書の読みを一括変更から守っていても、その読みが正しいとは限らない。</p>
+          <p class="note">最後の例は、自分で「もなか」に直す前に提案が届いた場合。辞書の読みを残す仕組みがあっても、その読みが正しいとは限りません。</p>
         </figure>
       </div>
     </section>
 
     <section class="chapter" id="reader">
       <p class="eyebrow">05　読者の手元へ</p>
-      <h2>最後に、ふりがなを外してみる。</h2>
+      <h2><span>最後に、</span><span>ふりがなを</span><span>外してみる。</span></h2>
       <p class="deck">たとえば、小説の中で「故郷」に「ふるさと」と振ってあったら。そこだけは、作者の声が聞こえる気がします。</p>
       <div class="spread">
         <div class="copy">
           <h3>道具が付けた分にだけ、印を付ける</h3>
           <p>校正が済んだら「結果をコピー」で、元のブログの編集画面に貼り戻します。足したのは、ふつうの HTML のルビです。漢字を <code>ruby</code> で囲み、読みを <code>rt</code> に入れる。道具が足したルビには <code>furigana-auto</code> という印を付けておきます。</p>
-          <p>「自動ルビを外す」を選ぶと、この印があって、形も確かめられたルビだけを外します。もともと作者が振っていた「ふるさと」は残ります。ブログ側の編集で印が消えてしまったら、誰が振ったのか分からないので、やはり残します。</p>
+          <p>「自動ルビを外す」で外せるのは、この印があり、HTML の構造も想定どおりのルビだけです。もともと作者が振っていた「ふるさと」は残ります。ブログ側の編集で印が消えてしまったら、誰が振ったのか分からないので、やはり残します。</p>
           <h3>読む人にも、選ぶ余地を</h3>
-          <p>ブログに別添えの切り替えボタンを置けば、読む人も自動ルビを隠せます。漢字を一人で読んでみたい日もあれば、今日はもう疲れたから、全部に振っておいてほしい日もあるでしょう。</p>
+          <p>はてなブログのフッタに専用のコードを入れておくと、自動ルビのある記事を個別に開いたときに、切り替えボタンが現れます。読者が隠せるのは、自動で振ったルビだけです。</p>
+          <p>漢字を一人で読んでみたい日もあれば、今日はもう疲れたから、全部に振っておいてほしい日もあるでしょう。</p>
         </div>
         <figure class="plate sample">
           <figcaption>この一行で、表示を切り替えてみる</figcaption>
@@ -374,7 +427,7 @@
             <p><ruby>故郷<rt>ふるさと</rt></ruby>の<ruby class="furigana-auto">最中<rt>もなか</rt></ruby>を<ruby class="furigana-auto">食<rt>た</rt></ruby>べた。</p>
           </div>
           <label class="switch"><input type="checkbox" checked>自動ルビを表示する</label>
-          <p class="note">「故郷」は手書きのルビ。「最中」と「食」は道具で振ったルビ。この見本では、チェックを外しても原稿は変わらない。</p>
+          <p class="note">「故郷」の「ふるさと」は、作者が振ったルビです。「最中」は、プレビューで「もなか」に直してあります。読みを直しても、道具が付けた印は残るので、「食」のルビと一緒に隠れます。この見本でチェックを外しても、原稿は変わりません。</p>
           <div class="aside"><code>&lt;ruby class="furigana-auto"&gt;最中&lt;rt&gt;もなか&lt;/rt&gt;&lt;/ruby&gt;</code></div>
         </figure>
       </div>
@@ -389,7 +442,8 @@
 <footer>
   <div><b>ふりがな</b>　開発ノート</div>
   <div class="links">
-    <a href="../">例文を試す</a>
+    <a href="../">エディターを開く</a>
+    <a href="https://github.com/robmar-net/furigana/wiki/Quick-Start-ja">画面で見る使い方</a>
     <a href="https://github.com/robmar-net/furigana/blob/main/docs/runbook-ja.md">使い方とファイルの確認</a>
     <a href="https://github.com/robmar-net/furigana">GitHub でソースを読む</a>
     <a href="#essay">冒頭へ</a>

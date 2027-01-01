@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync,existsSync} from 'node:fs'
 import {dirname,join} from 'node:path'
+import {parse} from 'parse5'
 
 const text=p=>readFileSync(p,'utf8')
 const pkg=JSON.parse(text('package.json'))
@@ -160,6 +161,45 @@ test('README、手順書、保守手順の役割分担と旧版記述の除去�
      assert(!doc.includes(forbidden),page+' '+forbidden)
    }
  }
+})
+
+test('開発ノートの目次と挿絵が有効で、公開と切り戻しの両方で配信される',()=>{
+ const slug='how-furigana-reads'
+ const url='https://robmar-net.github.io/furigana/'+slug+'/'
+ for(const file of ['README.md','README.en.md'])assert(text(file).includes(']('+url+')'),file)
+ const errors=[],ids=new Set(),links=[],images=[]
+ const doc=parse(text('docs/'+slug+'/index.html'),{onParseError:e=>errors.push(e.code)})
+ assert.deepEqual(errors,[])
+ function visit(node){
+   const attrs=Object.fromEntries((node.attrs||[]).map(a=>[a.name,a.value]))
+   if(attrs.id){
+     assert(!ids.has(attrs.id),attrs.id)
+     ids.add(attrs.id)
+   }
+   if(node.tagName==='html')assert.equal(attrs.lang,'ja')
+   if(node.tagName==='a')links.push(attrs.href)
+   if(node.tagName==='img'){
+     assert(attrs.alt)
+     images.push(attrs.src)
+   }
+   assert.notEqual(node.tagName,'script')
+   for(const child of node.childNodes||[])visit(child)
+ }
+ visit(doc)
+ assert(links.includes('../'))
+ for(const href of links)if(href.startsWith('#'))assert(ids.has(href.slice(1)),href)
+ assert.deepEqual(images,['monaka.webp'])
+ assert(existsSync('docs/'+slug+'/monaka.webp'))
+
+ const pages=text('.github/workflows/pages.yml')
+ for(const job of ['build','verify-rollback']){
+   const section=jobSection(pages,job)
+   assert(section.includes('cp docs/'+slug+'/{index.html,monaka.webp} site/'+slug+'/'),job)
+   for(const file of ['index.html','monaka.webp'])assert(section.includes('sha256sum site/'+slug+'/'+file),job)
+ }
+ assert(!jobSection(pages,'release').includes(slug))
+ const deploy=jobSection(pages,'deploy')
+ for(const path of ['',slug+'/',slug+'/monaka.webp'])assert(deploy.includes('verify_live "'+path+'"'),path)
 })
 
 test('CI と Pages ワークフローの権限分離・ピン留め・安全性を確認する',()=>{

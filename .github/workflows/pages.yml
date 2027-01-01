@@ -24,6 +24,8 @@ jobs:
       contents: read
     outputs:
       sha: ${{ steps.build.outputs.sha }}
+      essay: ${{ steps.build.outputs.essay }}
+      image: ${{ steps.build.outputs.image }}
       tag: ${{ steps.build.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,11 +90,14 @@ jobs:
           sha=$(awk '{print $1}' build1/SHA256SUMS)
           [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
           printf '%s  furigana.html\n' "$sha" | cmp - build1/SHA256SUMS
-          mkdir -p site release-assets
+          mkdir -p site/how-furigana-reads release-assets
           cp build1/furigana.html site/index.html
+          cp docs/how-furigana-reads/{index.html,monaka.webp} site/how-furigana-reads/
           cp build1/furigana.html build1/SHA256SUMS release-assets/
           {
             echo "sha=$sha"
+            echo "essay=$(sha256sum site/how-furigana-reads/index.html | cut -d' ' -f1)"
+            echo "image=$(sha256sum site/how-furigana-reads/monaka.webp | cut -d' ' -f1)"
             echo "tag=$TAG"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -146,9 +151,15 @@ jobs:
       contents: read
     outputs:
       sha: ${{ steps.editor.outputs.sha }}
+      essay: ${{ steps.editor.outputs.essay }}
+      image: ${{ steps.editor.outputs.image }}
     steps:
-      # 公開済みリリースから検証済みの単一 HTML だけを取り出し、切り戻し用に配置する。
-      - name: Verify the release and stage only the editor
+      # 開発ノートは実行元のコミットから、エディターは指定した公開済みリリースから取得する。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/how-furigana-reads
+      - name: Verify the release and stage the editor and essay
         id: editor
         env:
           GH_TOKEN: ${{ github.token }}
@@ -166,9 +177,14 @@ jobs:
           printf '%s  furigana.html\n' "$sha" | cmp - SHA256SUMS
           LC_ALL=C grep -Fq "<small id=\"version\">$TAG</small>" furigana.html
           printf '%s  furigana.html\n' "$sha" | sha256sum --check --strict
-          mkdir -p site
+          mkdir -p site/how-furigana-reads
           mv furigana.html site/index.html
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          cp docs/how-furigana-reads/{index.html,monaka.webp} site/how-furigana-reads/
+          {
+            echo "sha=$sha"
+            echo "essay=$(sha256sum site/how-furigana-reads/index.html | cut -d' ' -f1)"
+            echo "image=$(sha256sum site/how-furigana-reads/monaka.webp | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
@@ -192,27 +208,35 @@ jobs:
       - name: Publish the verified artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Compare the live editor with the release
+      - name: Verify the live editor, essay and illustration
         env:
           URL: ${{ steps.deployment.outputs.page_url }}
           SHA: ${{ needs.build.outputs.sha || needs.verify-rollback.outputs.sha }}
+          ESSAY: ${{ needs.build.outputs.essay || needs.verify-rollback.outputs.essay }}
+          IMAGE: ${{ needs.build.outputs.image || needs.verify-rollback.outputs.image }}
         shell: bash
         run: |
           set -euo pipefail
           [[ -n "$URL" ]]
-          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]]
-          for attempt in {1..6}; do
-            if curl -fsSL --compressed --max-time 120 "$URL?verify=$GITHUB_RUN_ID-$attempt" -o live.html &&
-               printf '%s  live.html\n' "$SHA" | sha256sum --check --strict; then
-              exit 0
+          verify_live() {
+            local path="$1" digest="$2" attempt
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            for attempt in {1..6}; do
+              if curl -fsSL --compressed --max-time 120 "${URL%/}/$path?verify=$GITHUB_RUN_ID-$attempt" -o live.bin &&
+                 printf '%s  live.bin\n' "$digest" | sha256sum --check --strict; then
+                return 0
+              fi
+              if [[ "$attempt" -lt 6 ]]; then
+                sleep 10
+              fi
+            done
+            if [[ -f live.bin ]]; then
+              sha256sum live.bin || true
+              wc -c live.bin || true
             fi
-            if [[ "$attempt" -lt 6 ]]; then
-              sleep 10
-            fi
-          done
-          if [[ -f live.html ]]; then
-            sha256sum live.html || true
-            wc -c live.html || true
-          fi
-          echo "::error::Pages did not serve the verified editor"
-          exit 1
+            echo "::error::Pages did not serve the verified file at /$path"
+            return 1
+          }
+          verify_live "" "$SHA"
+          verify_live "how-furigana-reads/" "$ESSAY"
+          verify_live "how-furigana-reads/monaka.webp" "$IMAGE"

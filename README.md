@@ -8,6 +8,8 @@
 
 [画面付きの入門](https://github.com/robmar-net/furigana/wiki/Quick-Start-ja) · [はてなブログで使う](https://github.com/robmar-net/furigana/wiki/Hatena-local-ja) · [配布情報](https://github.com/robmar-net/furigana/releases/latest)
 
+[開発ノート「会議の最中に、最中を食べた。」](https://robmar-net.github.io/furigana/how-furigana-reads/)
+
 **未公開の原稿や機密情報を扱うときは、ダウンロードしたファイルの SHA-256 を確認してから開いてください。** 公開済みの文章や例文なら、オンラインで試せます。どちらも本文はブラウザー内で処理します。GitHub に伝わるのはページへのアクセスだけで、貼り付けた本文は送られません。ダウンロードしたファイルはネットワーク通信を行わず、オフラインでも開けます。オンライン版は次に開くまでに予告なく変わることがあります。
 
 **「例文を試す」→「ふりがなを付ける」** の順に押すと、モーダル画面のない 1 画面エディターですぐに読みを確認できます。MeCab-IPADIC 辞書を内蔵し（WebAssembly なし・本番依存 4 パッケージ）、日本語と英語に対応しています（ブラウザーの第一言語が日本語なら日本語で開き、上部のボタンで切り替えられます）。記事を書く方にターミナル、アカウント、API キー、サーバーは不要です。[ダウンロードしたファイルの確認方法](docs/runbook-ja.md#保存したファイルを確認する)

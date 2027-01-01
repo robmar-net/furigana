@@ -70,7 +70,7 @@ const html=template
 await writeFile(path,html)
 const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chrome'})
 try{
- const page=await browser.newPage({viewport:{width:1000,height:850}})
+ const page=await browser.newPage({locale:'ja-JP',viewport:{width:1000,height:850}})
  page.setDefaultTimeout(5000)
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -330,18 +330,26 @@ try{
  await openSession('四月一日と駅','html')
  const riskStates=await el('preview').locator('button').evaluateAll(list=>list.map(b=>[b.classList.contains('risk'),b.getAttribute('aria-pressed')]))
  assert.deepEqual(riskStates,[[true,'true'],[true,'true'],[false,'false']])
+ // AI 以外の項目では「そのまま」を出さず、「読みを確定」だけで現在の読みを保てる。
  await el('preview').locator('button').nth(2).click()
  assert(await el('keep').isHidden())
  await el('preview').locator('button').nth(0).click()
- assert(await el('keep').isVisible())
+ assert(await el('keep').isHidden())
+ assert(await el('save').isVisible())
  assert.equal(await el('context').locator('mark').innerText(),'四月一日')
  assert.equal(await focused(),'reading')
  await el('preview').locator('button').nth(2).click()
  assert(await el('keep').isHidden())
  await el('preview').locator('button').nth(1).click()
- assert(await el('keep').isVisible())
+ assert(await el('save').isVisible())
  assert.equal(await el('context').locator('mark').innerText(),'四月一日')
  assert.equal(await focused(),'reading')
+ // 入力欄を変えずに確定すると現在の読みのまま確定し、結果は変わらず未確認が減る。
+ const beforeKeep=await el('result').inputValue(),countBefore=await el('count').innerText()
+ await click('save')
+ assert.equal(await el('result').inputValue(),beforeKeep)
+ assert.notEqual(await el('count').innerText(),countBefore)
+ assert(await el('status').evaluate(e=>!e.classList.contains('error')))
 
  // 7. busy(true) の競合防止（セクション 1/2/3 無効・#cancel のみ有効）と中止後の遅延結果無視
  await el('source').fill('遅')
@@ -428,8 +436,8 @@ try{
  const manualNote='\n【手編集済み】'
  await el('result').fill((await el('result').inputValue())+manualNote)
  assert(await el('dirtyBanner').isVisible())
- // keep は #dirtyConfirm を開かず手編集を維持する。
- await click('keep')
+ // 入力欄を変えずに確定すると keep と同じく #dirtyConfirm を開かず手編集を維持する。
+ await click('save')
  assert(await el('dirtyConfirm').isHidden())
  assert((await el('result').inputValue()).includes('【手編集済み】'))
  // ack は #dirtyConfirm を開かず手編集を維持し、準備済み AI 依頼も破棄しない。
@@ -454,7 +462,7 @@ try{
  // save（不正読みは確認なしエラー、正当読みは確認バー）・omit・batch・use は #dirtyConfirm を開く。
  await openSession('12人と駅','html')
  await el('result').fill((await el('result').inputValue())+'\n【手編集A】')
- await el('reading').fill('')
+ await el('reading').fill('abc')
  await click('save')
  await waitStatus()
  assert(await el('dirtyConfirm').isHidden())
@@ -535,8 +543,8 @@ try{
  assert.match(await statusText(),/手動でコピー/)
  await nestedDetails.evaluate(d=>{d.open=false})
  await page.evaluate(()=>{window.__clipboardMode='ok';window.__execMode='ok'})
- // keep 操作では AI 依頼が破棄されない。
- await click('keep')
+ // 入力欄を変えずに「読みを確定」しても（keep 扱い）AI 依頼は破棄されない。
+ await click('save')
  assert.equal(await el('copyPrompt').isEnabled(),true)
  assert((await el('request').inputValue()).includes(ai.code))
  // 前後の説明文＋4連バッククォートの寛容 JSON とスキップ報告（aiDetails 開いたまま・ボタン無効・言語切替対応）。
@@ -756,7 +764,7 @@ try{
  assert.equal(await page.evaluate(()=>window.__assetInits),1)
  await click('ja')
 
- // 15. beforeunload の有効化と #copy / #saveResult での解除、keep / #apply / acceptRemaining での再有効化（I-14・W-02）
+ // 15. beforeunload の有効化と #copy / #saveResult での解除、確定（keep 扱い）/ #apply / acceptRemaining での再有効化（I-14・W-02）
  await openSession('不明駅と空','html')
  assert.equal(await beforeUnloadBlocked(),true)
  const dl=page.waitForEvent('download')
@@ -773,7 +781,7 @@ try{
  await click('copy')
  await waitStatusMatch(/コピーしました/)
  assert.equal(await beforeUnloadBlocked(),false)
- await click('keep')
+ await click('save')
  assert.equal(await beforeUnloadBlocked(),true)
  await click('copy')
  await waitStatusMatch(/コピーしました/)
@@ -798,8 +806,18 @@ try{
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width)
  }
  assert.equal(await page.locator('dialog').count(),0)
+ // ブラウザーの第一言語が日本語以外なら英語で開き、文字数には単位が付き、空欄では表示しない。
+ const enPage=await browser.newPage({locale:'en-US'})
+ await enPage.goto(pathToFileURL(path).href)
+ assert.equal(await enPage.evaluate(()=>document.documentElement.lang),'en')
+ assert.equal(await enPage.locator('#en').getAttribute('aria-pressed'),'true')
+ assert.equal(await enPage.locator('#add').innerText(),'Add furigana')
+ assert.equal(await enPage.locator('#length').innerText(),'')
+ await enPage.locator('#source').fill('春の海')
+ assert.equal(await enPage.locator('#length').innerText(),'3 characters')
+ await enPage.close()
  // 実ナビゲーションで未保存時は beforeunload ダイアログが出て、コピー後は出ずに遷移・終了できることを検証する。
- const guardPage=await browser.newPage()
+ const guardPage=await browser.newPage({locale:'ja-JP'})
  await guardPage.goto(pathToFileURL(path).href)
  await guardPage.locator('#source').fill('駅')
  await guardPage.locator('#add').click()

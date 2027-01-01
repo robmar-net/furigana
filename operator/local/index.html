@@ -32,7 +32,7 @@
   <div class="actions"><button type="button" id="add" class="primary" data-t="add"></button><button type="button" id="remove" class="danger" aria-expanded="false" data-t="remove"></button></div>
   <div id="removeConfirm" class="inline-confirm row spread" role="alert" hidden><span id="removeConfirmText"></span><div class="row"><button type="button" id="confirmRemove" class="danger" data-t="remove"></button><button type="button" id="cancelRemove" class="minor" data-t="cancel"></button></div></div>
   <div id="replaceConfirm" class="inline-confirm row spread" role="alert" hidden><span id="replaceConfirmText"></span><div class="row"><button type="button" id="confirmReplace" class="danger" data-t="proceed"></button><button type="button" id="cancelReplace" class="minor" data-t="cancel"></button></div></div>
-  <div class="row" id="busy" hidden><progress></progress><span id="progress"></span><button type="button" id="cancel" data-t="cancel"></button></div>
+  <div class="row" id="busy" hidden><progress></progress><span id="progress" aria-live="polite"></span><button type="button" id="cancel" data-t="cancel"></button></div>
  </section>
  <p class="note"><span class="dot"></span><span data-t="privacy"></span></p>
  <section id="reviewSection" hidden>

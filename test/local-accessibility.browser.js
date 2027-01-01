@@ -15,7 +15,7 @@ function contrast(first,second){
 for(const type of [chromium,webkit]){
  const browser=await type.launch(type===chromium?(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chrome'}):{executablePath:process.env.WEBKIT_EXECUTABLE})
  try{
-   const page=await browser.newPage({offline:true,reducedMotion:'reduce',viewport:{width:1100,height:850}})
+   const page=await browser.newPage({locale:'ja-JP',offline:true,reducedMotion:'reduce',viewport:{width:1100,height:850}})
    page.setDefaultTimeout(45000)
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -102,7 +102,7 @@ for(const type of [chromium,webkit]){
    await el('queue').selectOption({index:58})
    await el('pending').press('Enter')
    await visibleWord('59:0')
-   await el('keep').press('Enter')
+   await el('save').press('Enter')
    await visibleWord('0:0')
    assert.equal(await focused(),'reading')
 
@@ -180,7 +180,7 @@ for(const type of [chromium,webkit]){
    assert.equal(await focused(),'reading')
    const second=/大阪の日本橋。.*Current reading is にほんばし.*Suggested reading is にっぽんばし.*AI proposal/
    assert.equal(await page.getByRole('textbox',{name:'Reading in hiragana',description:second}).count(),1)
-   for(const name of ['Accept','Save reading','Keep current','Omit here']){
+   for(const name of ['Accept','Confirm reading','Keep current','Omit here']){
      assert.equal(await page.getByRole('button',{name,description:second}).count(),1,name)
    }
    await el('ja').click()

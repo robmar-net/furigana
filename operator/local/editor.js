@@ -26,7 +26,7 @@ let engine=null,workerUrl=null,isBusy=false,ticket=0,sourceTicket=0,progress='ip
 const aiState={epoch:0,seq:0,applying:false,preparing:false,transfer:null,identity:null,report:null}
 let statusState={key:'',args:null,error:false},statusSeq=0,confirmState=null,currentOmissions=[]
 const lineButtons=new Map(),pressedButtons=new Set()
-let riskButtons=new Set()
+let riskButtons=new Set(),prefilled=''
 
 const t=key=>messages[key]?.[language==='ja'?0:1]??key
 const format=(key,args)=>args?t(key).replace(/\{(\w+)\}/g,(_,k)=>String(args[k]??'')):t(key)
@@ -105,7 +105,8 @@ function omittedLines(lines){
  more.onclick=reveal;reveal()
 }
 function sourceInfo(){
- set('length',Array.from(value('source')).length.toLocaleString(language))
+ const n=Array.from(value('source')).length
+ set('length',n?format('length',{n:n.toLocaleString(language)}):'')
  set('modeHelp',t(value('mode')==='notation'?'notationHelp':'htmlHelp'))
  show('notationHint',value('mode')==='html'&&detectNotation(sourceText()))
 }
@@ -328,7 +329,7 @@ function highlight(item){
  if(rect.top<panel.top||rect.bottom>panel.bottom)box.scrollTop+=rect.top-panel.top+(rect.height-panel.height)/2
 }
 
-const warnings=doc=>[doc.skipped&&t('skipped')+' '+doc.skipped,doc.lines.some(l=>l.locked&&!l.owned)&&t('locked')].filter(Boolean).join(' · ')
+const warnings=doc=>[doc.skipped&&format('skipped',{n:doc.skipped}),doc.lines.some(l=>l.locked&&!l.owned)&&t('locked')].filter(Boolean).join(' ')
 function info(){
  const n=session.remaining
  set('warnings',warnings(session.doc))
@@ -340,7 +341,9 @@ function info(){
  for(const [index,i] of session.items.entries()){
    if(i.action!=='pending')continue
    const label=i.source==='warning'?t('warning'):i.row[2]+' · '+readingLabel(i.before)+(i.source==='ai'?' → '+proposalLabel(i):'')
-   list.add(new Option((index+1)+'. '+label,String(index)))
+   const option=new Option((index+1)+'. '+label,String(index))
+   if(i.source!=='warning')option.lang='ja'
+   list.add(option)
  }
  show('skipPreview',n>0);show('queue',n>1);show('pending',n>1||n===1&&!selected?.row)
  show('aiDetails',session.job.spans.length>0)
@@ -377,8 +380,12 @@ function inspect(item,preserve=false){
  const detail=[format('beforeReading',{reading:current})]
  if(isAi)detail.push(format('proposedReading',{reading:proposal}))
  set('readingInfo',warning?'':detail.join(' '))
- if(!preserve)el('reading').value=isAi&&item.row[3]!=='?'?item.row[3]:(item.reading||(item.before&&kana.test(item.before)?item.before:''))
- show('fields',!warning);show('ack',warning);show('save',!warning);show('omit',!warning);show('keep',!!item.row)
+ if(!preserve){
+   el('reading').value=isAi&&item.row[3]!=='?'?item.row[3]:(item.reading||(item.before&&kana.test(item.before)?item.before:''))
+   prefilled=hiragana(value('reading').trim())
+ }
+ // AI 以外の確認項目では「そのまま」を出さず、入力欄を変えずに確定すると現在の読みを保つ。
+ show('fields',!warning);show('ack',warning);show('save',!warning);show('omit',!warning);show('keep',!!item.row&&(isAi||!!item.merged))
  const showUse=isAi&&item.row[3]!=='?'
  show('use',showUse);el('save').classList.toggle('primary',!showUse)
 }
@@ -466,17 +473,19 @@ click('pending',()=>{
 el('reading').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();el('save').click()}}
 for(const id of ['save','use','ack','keep','omit'])click(id,()=>{
  if(!session||!selected)return
- const mutates=id==='save'||id==='use'||id==='omit',item=selected
+ const item=selected
  const reading=id==='save'?hiragana(value('reading').trim()):null
+ const action=id==='save'&&item.row&&item.source!=='ai'&&!item.merged&&reading===prefilled?'keep':id
+ const mutates=action==='save'||action==='use'||action==='omit'
  const execute=()=>{
    try{
-     if(item.row||item.source==='warning')session.choose(item,id==='save'?'custom:'+reading:id)
-     else session.edit(item,id==='omit'?null:reading)
+     if(item.row||item.source==='warning')session.choose(item,action==='save'?'custom:'+reading:action)
+     else session.edit(item,action==='omit'?null:reading)
      afterDecision(mutates,mutates?[item.line]:[])
    }catch{status('invalid',null,true)}
  }
  if(mutates&&resultDirty){
-   if(id==='save'&&(!reading||!kana.test(reading)))return status('invalid',null,true)
+   if(action==='save'&&(!reading||!kana.test(reading)))return status('invalid',null,true)
    openConfirm('dirty','dirtyConfirm',execute,el(id));return
  }
  execute()
@@ -588,4 +597,5 @@ function localize(lang){
  if(original)destination()
 }
 for(const lang of ['en','ja'])click(lang,()=>localize(lang))
-localize('ja')
+// ブラウザーの第一言語が日本語なら日本語、それ以外は英語で開く。
+localize(/^ja\b/i.test(navigator.languages?.[0]||navigator.language||'ja')?'ja':'en')

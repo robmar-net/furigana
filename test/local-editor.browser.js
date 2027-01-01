@@ -60,7 +60,7 @@ const worker=`self.onmessage=({data})=>{
 const path=join(dir,'fixture.html')
 const awaitedCSS=await load('editor.css')
 const html=template
- .replace('/*VERSION*/','v0.4.1')
+ .replace('/*VERSION*/','v0.4.2')
  .replace('/*STYLE*/',()=>awaitedCSS)
  .replace('/*NOTICES*/','sample notices')
  .replace('/*TOGGLE*/','/* toggle */')
@@ -159,7 +159,7 @@ try{
 
  // 1. 初期画面・0 <dialog>・常設 #status と statusSeq・フッター <details>
  assert.equal(await page.locator('dialog').count(),0)
- assert.equal(await el('version').innerText(),'v0.4.1')
+ assert.equal(await el('version').innerText(),'v0.4.2')
  assert.deepEqual(await el('mode').locator('option').evaluateAll(list=>list.map(o=>o.value)),['html','notation'])
  assert.equal(await el('status').evaluate(e=>getComputedStyle(e).display!=='none'),true)
  assert.equal(await statusText(),'')

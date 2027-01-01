@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>会議の最中に、最中を食べた。｜ふりがな 開発ノート</title>
+  <meta name="author" content="Robert Maron">
   <meta name="description" content="「さいちゅう」「さなか」「もなか」。一文に二度出てくる「最中」の読みを選びながら、ブログの原稿にふりがなを振り、一か所ずつ直せる道具の仕組みをたどります。">
   <link rel="canonical" href="https://robmar-net.github.io/furigana/how-furigana-reads/">
   <meta property="og:type" content="article">
@@ -62,7 +63,6 @@
     header { min-height: 3.9rem; padding: .6rem 0; border-bottom: var(--rule) }
     header b, footer b { color: var(--ink); font-size: 1rem }
     header span { margin-left: .85rem; padding-left: .85rem; border-left: var(--rule) }
-    .edition { font-size: .75rem; line-height: 1.55 }
     nav { gap: 0 .4rem; width: 100%; justify-content: space-between; font-size: .8rem }
     a, label { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem }
     nav a { justify-content: center; text-decoration: none }
@@ -71,7 +71,9 @@
     .hero, .spread, .columns { display: grid; gap: 1.35rem }
     .hero { align-items: center; padding: 1.5rem 0 }
     .eyebrow { color: var(--gold); font: bold .76rem/1.5 var(--gothic); letter-spacing: .12em }
-    .intro { margin-top: 1.25rem }
+    .byline { margin-top: .6rem; font-size: .875rem; line-height: 1.55; color: var(--muted) }
+    .byline b { color: var(--ink) }
+    .intro { margin-top: 1rem }
     .lead { margin-top: .4rem; font-size: clamp(1.02rem, 1.42vw, 1.2rem); line-height: 1.85 }
     .lead + .links { margin-top: .4rem; color: var(--olive); font-size: .9rem; font-weight: bold }
     .index { margin-top: .45rem; padding-top: .85rem; border-top: var(--rule) }
@@ -178,6 +180,7 @@
       .hero { align-items: center; padding: .6rem 0 }
       #reading .spread { grid-template-columns: 1.65fr 1fr }
       h1 { font-size: 2.65rem }
+      .byline { margin-top: .25rem; font-size: 8.6pt }
       .readings p, .proof p { font-size: 1rem }
       .columns { grid-template-columns: repeat(3, 1fr) }
       .columns div + div { border: 0; border-left: var(--rule); padding: 0 0 0 1rem }
@@ -201,10 +204,7 @@
 <body>
 <a class="skip" href="#essay">本文へ</a>
 <header>
-  <div>
-    <b>ふりがな</b><span>開発ノート</span>
-    <p class="edition"><time datetime="2027-01-01">2027年1月1日</time>　｜　v0.4.2 で検証</p>
-  </div>
+  <div><b>ふりがな</b><span>開発ノート</span></div>
   <nav aria-label="目次">
     <a href="#reading">辞書</a>
     <a href="#position">位置</a>
@@ -218,6 +218,7 @@
     <div class="hero">
       <div>
         <h1><span>会議の<em>最中</em>に、</span><span><em>最中</em>を食べた。</span></h1>
+        <p class="byline">文　<b lang="en">Robert Maron</b> · <time datetime="2027-01-01">2027年1月1日</time></p>
         <p class="eyebrow intro">一文から始まる開発の話</p>
         <p class="lead">これを声に出して読んでみてください。二度目の<span class="phrase">「最中」</span>で、ちゃんとお菓子が出てきましたか。ところが、私たちのルビ振りツール「ふりがな」に読ませてみると、いつまでたっても会議の「さいちゅう」。お菓子はとうとう出てきませんでした。</p>
         <div class="links">
@@ -284,7 +285,7 @@
         <figure class="plate" id="compare">
           <figcaption>二つの「最中」を読み比べる</figcaption>
           <div class="proof">
-            <b>辞書の読み</b>
+            <b>辞書の読み（v0.4.2 で検証）</b>
             <p><span class="phrase"><ruby>会議<rt>かいぎ</rt></ruby>の<ruby>最中<rt>さいちゅう</rt></ruby>に、</span><span class="phrase"><ruby>最中<rt>さいちゅう</rt></ruby>を<ruby>食<rt>た</rt></ruby>べた。</span></p>
           </div>
           <div class="proof">
